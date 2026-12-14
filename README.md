@@ -10,7 +10,7 @@ The repo ships set up for Megamind Labs as the example.
 | --- | --- |
 | Logos | Every logo in any palette color. Copy or download as SVG or PNG (2000, 4000, or 8000px wide, transparent background). |
 | Colors | Palette, scales, approved pairs with contrast ratios, and plain color and gradient images (PNG in social sizes, set by `imageSizes` in the config). Click to copy as HEX or RGB. |
-| Typography | Type specimen, a type tester (type any text, start from a type role, change font, weight, size, tracking, and leading, then copy the CSS), and the spacing scale. |
+| Typography | Type specimen, a type tester (type any text, start from a type role, change weight and size (and font, if the brand has more than one), then copy the CSS; tracking and leading come from the role), and the spacing scale. |
 | Title generator | Set text in the brand font, then export as PNG (1x to 8x) or SVG. |
 | Icons | The logomark on each approved color pair as a circle, rounded square, or square. |
 
@@ -39,7 +39,7 @@ To put it online, deploy the folder as a static site (Vercel, Netlify, or GitHub
 
 ### Fonts
 
-- A brand with more than one typeface can list the others under `additionalFonts`. They show up as brand fonts in the type tester. `testerFonts` holds non-brand fonts to compare against.
+- A brand with more than one typeface can list the others under `additionalFonts`. The type tester then shows a Font picker to switch between them.
 - Use `.woff2` files, and check the font's license allows web embedding. Exported PNGs and downloaded SVGs carry the font inside them.
 - `font.metrics` (ascent and descent as a fraction of the font size) positions exported text. Adjust it if exported titles sit too high or low for a new typeface.
 

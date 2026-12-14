@@ -193,25 +193,20 @@
   $('typeNote').textContent = B.font.note || ''; $('spec').textContent = B.font.family; $('glyphs').textContent = B.font.glyphs || '';
   if (ROLES[0]) $('spec').style.fontFeatureSettings = ROLES[0].features || 'normal';
   /* type tester: free text, a type role preset, and font, weight, size, tracking, leading controls */
-  // Brand fonts first (the main font, then any additionalFonts), then the comparison fonts. Fonts with files are loaded here.
-  var FONTS = [{ name: B.font.family, stack: '"' + B.font.family + '", ' + B.font.fallback, brand: true, main: true, wn: WN, features: B.font.features }]
-    .concat((B.additionalFonts || []).map(function (f) { return { name: f.family, stack: '"' + f.family + '", ' + (f.fallback || 'sans-serif'), files: f.files, brand: true, wn: f.weightNames || {}, features: f.features }; }))
-    .concat((B.testerFonts || []).map(function (f) { return { name: f.name, stack: f.files ? '"' + f.name + '", ' + (f.stack || 'sans-serif') : f.stack, files: f.files, wn: {} }; }));
-  var groups = {};
+  // Brand fonts: the main font, then any additionalFonts (loaded here). The Font field only shows when there is more than one.
+  var FONTS = [{ name: B.font.family, stack: '"' + B.font.family + '", ' + B.font.fallback, main: true, wn: WN, features: B.font.features }]
+    .concat((B.additionalFonts || []).map(function (f) { return { name: f.family, stack: '"' + f.family + '", ' + (f.fallback || 'sans-serif'), files: f.files || {}, wn: f.weightNames || {}, features: f.features }; }));
   FONTS.forEach(function (f, i) {
-    if (f.files && !f.main) { var st = el('style'); st.textContent = Object.keys(f.files).map(function (w) { return '@font-face{font-family:"' + f.name + '";font-weight:' + w + ';font-style:normal;font-display:swap;src:url(' + f.files[w] + ')}'; }).join('\n'); document.head.append(st); }
-    var gk = f.brand ? 'Brand fonts' : 'Compare with';
-    if (!groups[gk]) { groups[gk] = el('optgroup'); groups[gk].label = gk; $('ttFont').append(groups[gk]); }
-    var o = el('option', null, f.name); o.value = i; groups[gk].append(o);
+    if (!f.main) { var st = el('style'); st.textContent = Object.keys(f.files).map(function (w) { return '@font-face{font-family:"' + f.name + '";font-weight:' + w + ';font-style:normal;font-display:swap;src:url(' + f.files[w] + ')}'; }).join('\n'); document.head.append(st); }
+    var o = el('option', null, f.name); o.value = i; $('ttFont').append(o);
   });
+  if (FONTS.length < 2) $('ttFont').closest('.tf').hidden = true;
   var tr0 = ROLES[0] || { size: 48, weight: WEIGHTS[0], track: 0, leading: 1.2 };
   var TT = { role: tr0.id || '', font: 0, size: tr0.size, weight: tr0.weight, track: tr0.track, lead: tr0.leading, features: tr0.features || B.font.features || 'normal' };
   function roleLabel(r) { return r.name + '  ·  ' + r.size + (r.mobile ? '/' + r.mobile : '') + 'px  ·  ' + (WN[r.weight] ? WN[r.weight] + ' ' : '') + r.weight + '  ·  ' + r.track + '%  ·  ' + r.leading + (r.use ? '  ·  ' + r.use : ''); }
   ROLES.forEach(function (r) { var o = el('option', null, roleLabel(r)); o.value = r.id; $('ttRole').append(o); });
-  var custom = el('option', null, 'Custom'); custom.value = ''; custom.hidden = true; $('ttRole').append(custom);
-  function weightsFor(f) { return f.main ? WEIGHTS : f.files ? Object.keys(f.files).map(Number).sort(function (a, b) { return a - b; }) : [100, 200, 300, 400, 500, 600, 700, 800, 900]; }
-  var STD_WN = { 100: 'Thin', 200: 'ExtraLight', 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'SemiBold', 700: 'Bold', 800: 'ExtraBold', 900: 'Black' };
-  function wname(w) { var n = FONTS[TT.font].wn[w] || STD_WN[w]; return (n ? n + ' ' : '') + w; }
+  function weightsFor(f) { return f.main ? WEIGHTS : Object.keys(f.files).map(Number).sort(function (a, b) { return a - b; }); }
+  function wname(w) { var n = FONTS[TT.font].wn[w]; return (n ? n + ' ' : '') + w; }
   function fillWeights() {
     var ws = weightsFor(FONTS[TT.font]), box = $('ttWeight'); box.textContent = '';
     if (ws.indexOf(TT.weight) < 0) TT.weight = ws.reduce(function (a, b) { return Math.abs(b - TT.weight) < Math.abs(a - TT.weight) ? b : a; });
@@ -228,8 +223,8 @@
     var f = FONTS[TT.font], t = $('ttText');
     t.style.fontFamily = f.stack; t.style.fontSize = TT.size + 'px'; t.style.fontWeight = TT.weight;
     t.style.letterSpacing = (TT.track / 100) + 'em'; t.style.lineHeight = TT.lead; t.style.fontFeatureSettings = ttFeat();
-    $('ttSize').value = TT.size; $('ttTrack').value = TT.track; $('ttLead').value = TT.lead; $('ttRole').value = TT.role; $('ttWeight').value = TT.weight;
-    $('ttSizeO').textContent = TT.size + 'px'; $('ttTrackO').textContent = TT.track + '%'; $('ttLeadO').textContent = (+TT.lead).toFixed(2);
+    $('ttSize').value = TT.size; $('ttRole').value = TT.role; $('ttWeight').value = TT.weight;
+    $('ttSizeO').textContent = TT.size + 'px';
     $('ttMeta').textContent = f.name + '  ·  ' + wname(TT.weight) + '  ·  ' + TT.size + 'px  ·  tracking ' + TT.track + '%  ·  leading ' + (+TT.lead).toFixed(2);
     fit();
   }
@@ -239,13 +234,11 @@
     if (!$('ttText').dataset.edited) $('ttText').value = r.sample || B.name;
     fillWeights(); drawTT();
   }
-  function ttCustom() { TT.role = ''; drawTT(); }
+  function ttCustom() { drawTT(); } // the role stays selected: its tracking and leading still apply
   $('ttRole').addEventListener('change', function () { ttPreset(this.value); });
   $('ttFont').addEventListener('change', function () { TT.font = +this.value; fillWeights(); drawTT(); });
   $('ttWeight').addEventListener('change', function () { TT.weight = +this.value; ttCustom(); });
   $('ttSize').addEventListener('input', function () { TT.size = +this.value; ttCustom(); });
-  $('ttTrack').addEventListener('input', function () { TT.track = +this.value; ttCustom(); });
-  $('ttLead').addEventListener('input', function () { TT.lead = +this.value; ttCustom(); });
   $('ttText').addEventListener('input', function () { this.dataset.edited = '1'; fit(); });
   window.addEventListener('resize', fit);
   $('ttActs').append(act('Copy CSS', function () { copyText(ttCss(), 'CSS'); }),

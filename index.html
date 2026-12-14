@@ -134,15 +134,13 @@ nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
   <div class="panel-head"><div><h2>Typography</h2><p class="muted" id="typeNote"></p></div></div>
   <p class="spec" id="spec"></p>
   <p class="glyphs" id="glyphs"></p>
-  <div class="hsec"><h3>Type tester</h3><p>Type anything to see how it sets. Start from a type role, then change the font, size, or weight. Role sizes are the web defaults; decks and social scale them, but the weight, tracking, and leading stay.</p>
+  <div class="hsec"><h3>Type tester</h3><p>Type anything to see how it sets. Start from a type role, then change the size or weight. Tracking and leading come from the role. Role sizes are the web defaults; decks and social scale them, but the weight, tracking, and leading stay.</p>
     <div class="tt card">
       <div class="ttc">
         <label class="tf wide"><span>Style</span><select id="ttRole"></select></label>
         <label class="tf"><span>Font</span><select id="ttFont"></select></label>
         <label class="tf"><span>Weight</span><select id="ttWeight"></select></label>
         <label class="tf"><span>Size <output id="ttSizeO"></output></span><input type="range" id="ttSize" min="8" max="200" step="1"></label>
-        <label class="tf"><span>Tracking <output id="ttTrackO"></output></span><input type="range" id="ttTrack" min="-8" max="10" step="0.5"></label>
-        <label class="tf"><span>Leading <output id="ttLeadO"></output></span><input type="range" id="ttLead" min="0.8" max="2" step="0.05"></label>
       </div>
       <textarea id="ttText" rows="1" spellcheck="false" aria-label="Test text"></textarea>
       <div class="ttf"><code id="ttMeta"></code><div class="acts" id="ttActs"></div></div>

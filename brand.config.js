@@ -98,17 +98,9 @@ window.BRAND = {
     { id: 'label', name: 'Label', use: 'Chips, buttons', size: 14, mobile: 12, weight: 600, track: -1, leading: 1.3, features: '"salt", "ss02"', sample: 'BOOK A CALL' },
   ],
 
-  // More brand fonts, if the brand has them (a serif for editorial, say). They are listed with the main font
-  // in the type tester. Same shape as font: { family, fallback, files: { weight: url }, weightNames, features }.
+  // More brand fonts, if the brand has them (a serif for editorial, say). With more than one brand font,
+  // the type tester shows a Font picker. Same shape as font: { family, fallback, files: { weight: url }, weightNames, features }.
   additionalFonts: [],
-
-  // Non-brand fonts offered in the type tester for comparison, listed after the brand fonts.
-  // Each is { name, stack } with a CSS font-family stack, plus optional files: { weight: url } to load a web font.
-  testerFonts: [
-    { name: 'System sans', stack: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' },
-    { name: 'Serif', stack: 'Georgia, "Times New Roman", serif' },
-    { name: 'Mono', stack: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace' },
-  ],
 
   // Spacing scale as [token, px]. Leave empty to hide the section.
   spacing: [[1, 4], [2, 8], [3, 12], [4, 16], [6, 24], [8, 32], [12, 48], [16, 64], [24, 96], [32, 128]],
