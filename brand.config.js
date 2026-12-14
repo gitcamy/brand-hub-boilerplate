@@ -85,6 +85,10 @@ window.BRAND = {
   pngWidths: [2000, 4000, 8000],
   defaultPngWidth: 4000,
 
+  // Color images on the Colors page: a plain square per palette color, a plain rectangle per gradient (pixels).
+  colorImage: { size: 2000 },
+  gradientImage: { width: 3200, height: 1800 },
+
   // Icons and avatars: which logo to place on each color pair, and how much of the tile it fills.
   icon: { logo: 'logomark', fill: 0.555, size: 2048 },
 
