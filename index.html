@@ -37,7 +37,7 @@ nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
 <header>
   <div class="wrap">
     <div class="top"><span id="brandMark" aria-hidden="true"></span><h1 id="brandName">Brand hub</h1></div>
-    <nav id="main" aria-label="Sections"><a href="#logos" aria-current="page">Logos</a><a href="#colors">Colors</a><a href="#type">Typography</a><a href="#titles">Title generator</a><a href="#icons">Icons</a></nav>
+    <nav id="main" aria-label="Sections"><a href="#logos" aria-current="page">Logos</a><a href="#colors">Colors</a><a href="#type">Typography</a><a href="#titles">Title generator</a><a href="#icons">Icons</a><a href="#design">DESIGN.md</a></nav>
   </div>
 </header>
 <main class="wrap" style="padding-top:24px;padding-bottom:64px">
@@ -103,6 +103,8 @@ nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
 .cg{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--card);display:grid;gap:10px}
 .cg i{display:block;width:100%;border-radius:4px;box-shadow:inset 0 0 0 1px var(--line)}
 .cg small{color:var(--muted);font-size:12.5px}.cg small b{display:block;color:var(--ink);font-size:14px;font-weight:600}
+.dmhow{margin:0 0 16px;padding-left:18px;font-size:13.5px;color:var(--muted);display:grid;gap:4px}.dmhow b{color:var(--ink);font-weight:600}
+.dm{margin:0;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:18px;font:400 12.5px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;max-height:70vh;overflow:auto}
 .ic{border:1px solid var(--line);border-radius:10px;padding:18px 14px;background:var(--card);display:grid;gap:10px;justify-items:center;text-align:center}
 .ic svg{width:96px;height:96px}.ic small{color:var(--muted);font-size:12.5px}.ic .acts{justify-content:center}
 </style>
@@ -177,6 +179,16 @@ nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
   <div class="panel-head"><div><h2>Icons and avatars</h2><p class="muted" id="icNote"></p></div>
     <div class="chipsel" style="margin:0"><span class="lab">Shape</span><div class="seg" id="icShape"><button data-v="circle" aria-pressed="true">Circle</button><button data-v="rounded" aria-pressed="false">Rounded</button><button data-v="square" aria-pressed="false">Square</button></div></div></div>
   <div class="igrid" id="icGrid"></div>
+</section>
+
+<section id="p-design" class="panel" hidden>
+  <div class="panel-head"><div><h2>DESIGN.md</h2><p class="muted">The brand's technical specs in one file, for developers and AI coding tools.</p></div>
+    <div class="acts"><button class="act" type="button" id="dmCopy">Copy</button><button class="act" type="button" id="dmDl">Download DESIGN.md</button></div></div>
+  <ul class="dmhow">
+    <li><b>Developers:</b> add it to the repo root and paste the CSS variables into the stylesheet.</li>
+    <li><b>AI tools:</b> add "Follow DESIGN.md" to CLAUDE.md or AGENTS.md.</li>
+  </ul>
+  <pre class="dm" id="dmOut"></pre>
 </section>
 
 </main>

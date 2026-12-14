@@ -13,6 +13,7 @@ The repo ships set up for Megamind Labs as the example.
 | Typography | Type specimen and a type tester (type any text, start from a type role, change weight, size, and color (and font, if the brand has more than one), then copy as PNG or SVG or download it; tracking and leading come from the role). |
 | Title generator | Set text in the brand font, then export as PNG (1x to 8x) or SVG. |
 | Icons | The logomark on each approved color pair as a circle, rounded square, or square. |
+| DESIGN.md | The technical specs (CSS variables, scales, UI colors, contrast, type styles as CSS, spacing, logo files) as one Markdown file to copy or download, for developers, agencies, and AI coding tools. |
 
 ## Run it
 
@@ -28,7 +29,7 @@ To put it online, deploy the folder as a static site (Vercel, Netlify, or GitHub
 ## Set it up for a new brand
 
 1. Create a new repo from this one (it is a template repo: "Use this template" on GitHub).
-2. Edit `brand.config.js`. It is the only code file you need to touch. It holds the brand name, the hub's own colors, the palette, scales, pairs, gradients, type roles, and title generator defaults.
+2. Edit `brand.config.js`. It is the only code file you need to touch. It holds the brand name, the hub's own colors, the palette, scales, pairs, gradients, type roles, title generator defaults, and the DESIGN.md-only values (CSS variable names, UI colors, spacing).
 3. Replace the files in `logos/` and list them under `logos` in the config.
 4. Replace the files in `fonts/` and list them under `font.files` in the config, one file per weight.
 
