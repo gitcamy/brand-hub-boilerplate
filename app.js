@@ -1,4 +1,4 @@
-/* Brand hub: logos, colors, type, title generator, icons. Everything is driven by window.BRAND (brand.config.js). */
+/* Brand hub: logos, colors, type, icons, avatars, assets, DESIGN.md. Everything is driven by window.BRAND (brand.config.js). */
 (function () {
   var B = window.BRAND;
   var $ = function (i) { return document.getElementById(i); };
@@ -90,7 +90,7 @@
   var HEXES = B.palette.map(function (p) { return p.hex; });
 
   /* ---------- routing ---------- */
-  var PAGES = ['logos', 'colors', 'type', 'titles', 'icons', 'avatars', 'assets', 'design'];
+  var PAGES = ['logos', 'colors', 'type', 'icons', 'avatars', 'assets', 'design'];
   // Pages with nothing to show (no icons, no avatars, no assets) are dropped from the menu.
   function dropPage(p) {
     var i = PAGES.indexOf(p); if (i < 0) return; PAGES.splice(i, 1); $('p-' + p).hidden = true;
@@ -208,7 +208,7 @@
   });
   if (FONTS.length < 2) $('ttFont').closest('.tf').hidden = true;
   var tr0 = ROLES[0] || { size: 48, weight: WEIGHTS[0], track: 0, leading: 1.2 };
-  var TT = { color: (B.title && B.title.color) || B.ui.text, role: tr0.id || '', font: 0, size: tr0.size, weight: tr0.weight, track: tr0.track, lead: tr0.leading, features: tr0.features || B.font.features || 'normal' };
+  var TT = { color: B.ui.text, role: tr0.id || '', font: 0, size: tr0.size, weight: tr0.weight, track: tr0.track, lead: tr0.leading, features: tr0.features || B.font.features || 'normal' };
   function roleLabel(r) { return r.name + '  ·  ' + r.size + (r.mobile ? '/' + r.mobile : '') + 'px  ·  ' + (WN[r.weight] ? WN[r.weight] + ' ' : '') + r.weight + '  ·  ' + r.track + '%  ·  ' + r.leading + (r.use ? '  ·  ' + r.use : ''); }
   ROLES.forEach(function (r) { var o = el('option', null, roleLabel(r)); o.value = r.id; $('ttRole').append(o); });
   function weightsFor(f) { return f.main ? WEIGHTS : Object.keys(f.files).map(Number).sort(function (a, b) { return a - b; }); }
@@ -256,16 +256,13 @@
   $('ttText').value = tr0.sample || B.name;
   swatches($('ttColor'), HEXES, TT.color, function (h) { TT.color = h; drawTT(); });
 
-  /* ---------- title generator ---------- */
-  var d0 = B.title || {}, r0 = role(d0.role) || ROLES[0] || { id: '', size: 64, weight: WEIGHTS[0], track: 0, leading: 1.1 };
-  var T = { text: d0.text || B.name, size: r0.size, weight: r0.weight, track: r0.track, lead: r0.leading, color: d0.color || HEXES[0], bg: d0.background || 'none', align: 'left', scale: 2, alt: true, role: r0.id };
+  /* ---------- text as SVG (used by the type tester's exports) ---------- */
   var fontCache = {};
   function fontB64(url) {
     if (!fontCache[url]) fontCache[url] = fetch(url).then(function (r) { if (!r.ok) throw new Error('font'); return r.arrayBuffer(); }).then(function (buf) { var u = new Uint8Array(buf), s = ''; for (var i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); });
     return fontCache[url];
   }
   function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
-  function feats() { if (!T.alt) return 'normal'; var r = role(T.role); return (r && r.features) || B.font.features || 'normal'; }
   // Sets text as an SVG. o: { text, size, weight, track, lead, align, color, bg, features, family, fallback, metrics }.
   // font is the base64 woff2 to embed, or null to keep live text that needs the font installed.
   function textSvg(o, font) {
@@ -282,40 +279,6 @@
       '<text xml:space="preserve" font-family="\'' + fam + '\', ' + fb.replace(/"/g, "'") + '" font-size="' + fs + '" font-weight="' + o.weight + '" letter-spacing="' + ls.toFixed(2) + '" fill="' + o.color + '"' + (o.align === 'center' ? ' text-anchor="middle"' : '') + ' style="font-feature-settings:' + ft.replace(/"/g, "'") + '">' + ts + '</text></svg>';
     return { svg: svg, w: W, h: H };
   }
-  function titleSvg(font) {
-    return textSvg({ text: T.text, size: T.size, weight: T.weight, track: T.track, lead: T.lead, align: T.align, color: T.color, bg: T.bg, features: feats(), family: B.font.family, fallback: B.font.fallback, metrics: B.font.metrics }, font);
-  }
-  function tName(ext) { return (slug(T.text).slice(0, 40) || 'title') + '.' + ext; }
-  function embedded() { return fontB64(B.font.files[T.weight]).then(function (b) { return titleSvg(b); }); }
-  function drawTitle() {
-    var o = titleSvg(null); $('tStage').innerHTML = o.svg; $('oSize').textContent = T.size + 'px'; $('oTrack').textContent = T.track + '%'; $('oLead').textContent = T.lead.toFixed(2);
-    $('tInfo').textContent = o.w + ' x ' + o.h + 'px artboard. PNG exports at ' + o.w * T.scale + ' x ' + o.h * T.scale + 'px' + (T.bg === 'none' ? ' with a transparent background.' : '.');
-  }
-  var paintW, paintP;
-  function syncCtl() { $('tSize').value = T.size; $('tTrack').value = T.track; $('tLead').value = T.lead; paintW(T.weight); paintP(T.role); }
-  function setPreset(id) { var r = role(id); if (!r) return; T.role = id; T.size = r.size; T.weight = r.weight; T.track = r.track; T.lead = r.leading; syncCtl(); drawTitle(); }
-  ROLES.forEach(function (r) { segBtn('tPreset', r.id, r.name.split(' /')[0]); });
-  WEIGHTS.forEach(function (w) { segBtn('tWeight', w, WN[w] || String(w)); });
-  paintP = seg('tPreset', T.role, setPreset);
-  paintW = seg('tWeight', T.weight, function (v) { T.weight = +v; drawTitle(); });
-  seg('tAlign', T.align, function (v) { T.align = v; drawTitle(); });
-  seg('tScale', T.scale, function (v) { T.scale = +v; drawTitle(); });
-  swatches($('tColor'), HEXES, T.color, function (h) { T.color = h; drawTitle(); });
-  swatches($('tBg'), ['none'].concat(HEXES), T.bg, function (h) { T.bg = h; drawTitle(); });
-  $('tText').value = T.text;
-  $('tText').addEventListener('input', function () { T.text = this.value; drawTitle(); });
-  $('tSize').addEventListener('input', function () { T.size = +this.value; drawTitle(); });
-  $('tTrack').addEventListener('input', function () { T.track = +this.value; drawTitle(); });
-  $('tLead').addEventListener('input', function () { T.lead = +this.value; drawTitle(); });
-  $('tAlt').addEventListener('change', function () { T.alt = this.checked; drawTitle(); });
-  function pngBlob() { return embedded().then(function (o) { return svgToPng(o.svg, o.w * T.scale, o.h * T.scale); }); }
-  $('tCopySvg').addEventListener('click', function () { copyText(titleSvg(null).svg, 'SVG'); });
-  $('tDlSvg').addEventListener('click', function () { save(tName('svg'), embedded().then(function (o) { return o.svg; })); });
-  $('tCopyPng').addEventListener('click', function () { copyPng(pngBlob()); });
-  $('tDlPng').addEventListener('click', function () { save(tName('png'), pngBlob()); });
-  $('tFontNote').textContent = 'Copied SVG keeps the text live, so it needs ' + B.font.family + ' installed wherever you paste it (Figma, for example). Downloaded SVG and PNG carry the font with them.';
-  syncCtl(); drawTitle();
-  if (document.fonts && document.fonts.load) WEIGHTS.forEach(function (w) { document.fonts.load(w + ' 20px "' + B.font.family + '"').then(drawTitle, function () {}); });
 
   /* ---------- icons and avatars ---------- */
   var shape = 'circle', IC = B.icon || {}, icPx = IC.size || 2048;

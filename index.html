@@ -37,7 +37,7 @@ nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
 <header>
   <div class="wrap">
     <div class="top"><span id="brandMark" aria-hidden="true"></span><h1 id="brandName">Brand hub</h1></div>
-    <nav id="main" aria-label="Sections"><a href="#logos" aria-current="page">Logos</a><a href="#colors">Colors</a><a href="#type">Typography</a><a href="#titles">Title generator</a><a href="#icons">Icons</a><a href="#avatars">Avatars</a><a href="#assets">Assets</a><a href="#design">DESIGN.md</a></nav>
+    <nav id="main" aria-label="Sections"><a href="#logos" aria-current="page">Logos</a><a href="#colors">Colors</a><a href="#type">Typography</a><a href="#icons">Icons</a><a href="#avatars">Avatars</a><a href="#assets">Assets</a><a href="#design">DESIGN.md</a></nav>
   </div>
 </header>
 <main class="wrap" style="padding-top:24px;padding-bottom:64px">
@@ -88,16 +88,6 @@ nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
 #ttText{display:block;width:100%;resize:none;overflow:hidden;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:transparent;color:var(--ink);padding:24px 0;outline:none;overflow-wrap:anywhere}
 .ttf{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .ttf code{font:400 12px/1.5 var(--mono);color:var(--muted)}
-.tg{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;align-items:start}
-@media (max-width:880px){.tg{grid-template-columns:minmax(0,1fr)}}
-.ctl{display:grid;gap:14px}
-.ctl .lb{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;display:flex;justify-content:space-between;margin-bottom:6px}
-.ctl .lb output{font-family:var(--mono);letter-spacing:0;text-transform:none}
-.ctl textarea{display:block;width:100%;resize:vertical;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:400 15px/1.5 var(--body);padding:10px 12px}
-.ctl input[type=range]{width:100%;accent-color:var(--accent)}
-.ctl .chipsel{margin:0}
-.stage{border:1px solid var(--line);border-radius:10px;min-height:300px;display:flex;align-items:center;justify-content:center;padding:20px;background:repeating-conic-gradient(#1a1a1a 0 25%,#0c0c0c 0 50%) 0 0/20px 20px;overflow:hidden}
-.stage svg{max-width:100%;height:auto;display:block}
 .isgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .is{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);display:grid}
 .is .ip{display:flex;align-items:center;justify-content:center;aspect-ratio:1;padding:28%}
@@ -157,34 +147,6 @@ nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
       <textarea id="ttText" rows="1" spellcheck="false" aria-label="Test text"></textarea>
       <div class="ttf"><code id="ttMeta"></code><div class="acts" id="ttActs"></div></div>
     </div></div>
-</section>
-
-<section id="p-titles" class="panel" hidden>
-  <div class="panel-head"><div><h2>Title generator</h2><p class="muted">Set a line in the brand font, then copy or download it as a PNG or SVG.</p></div></div>
-  <div class="tg">
-    <div class="ctl card">
-      <div><div class="lb"><label for="tText">Text</label></div><textarea id="tText" rows="3"></textarea></div>
-      <div><div class="lb"><span>Start from a type role</span></div><div class="seg" id="tPreset"></div></div>
-      <div><div class="lb"><span>Weight</span></div><div class="seg" id="tWeight"></div></div>
-      <div><div class="lb"><label for="tSize">Size</label><output id="oSize"></output></div><input type="range" id="tSize" min="12" max="240" step="1"></div>
-      <div><div class="lb"><label for="tTrack">Tracking</label><output id="oTrack"></output></div><input type="range" id="tTrack" min="-8" max="6" step="0.5"></div>
-      <div><div class="lb"><label for="tLead">Leading</label><output id="oLead"></output></div><input type="range" id="tLead" min="0.8" max="1.8" step="0.05"></div>
-      <div><div class="lb"><span>Text color</span></div><div class="chipsel" id="tColor"></div></div>
-      <div><div class="lb"><span>Background</span></div><div class="chipsel" id="tBg"></div></div>
-      <div><div class="lb"><span>Align</span></div><div class="seg" id="tAlign"><button data-v="left">Left</button><button data-v="center">Center</button></div></div>
-      <div><div class="lb"><span>PNG size</span></div><div class="seg" id="tScale"><button data-v="1">1x</button><button data-v="2">2x</button><button data-v="4">4x</button><button data-v="8">8x</button></div></div>
-      <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="tAlt" checked style="accent-color:var(--accent)"> Stylistic alternates</label>
-    </div>
-    <div>
-      <div class="stage" id="tStage"></div>
-      <div class="acts" style="margin-top:12px">
-        <button class="act" id="tCopyPng">Copy PNG</button><button class="act" id="tDlPng">Download PNG</button>
-        <button class="act" id="tCopySvg">Copy SVG</button><button class="act" id="tDlSvg">Download SVG</button>
-      </div>
-      <p class="hub-note" style="margin-top:12px" id="tInfo"></p>
-      <p class="hub-note" id="tFontNote"></p>
-    </div>
-  </div>
 </section>
 
 <section id="p-icons" class="panel" hidden>
