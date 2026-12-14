@@ -339,9 +339,11 @@
   function fileName(f) { return f.split('/').pop(); }
   function isSvg(f) { return /\.svg$/i.test(f); }
   function assetPng(a, img) {
-    // Copying to the clipboard needs PNG, so the image is redrawn at its full size.
+    // Copying to the clipboard needs PNG, so the image is redrawn: photos at full size, SVGs at 1024px on the long side.
     return new Promise(function (res, rej) {
-      var w = img.naturalWidth || 2048, h = img.naturalHeight || 2048, c = document.createElement('canvas'); c.width = w; c.height = h;
+      var w = img.naturalWidth || 1024, h = img.naturalHeight || 1024;
+      if (isSvg(a.file)) { var k = 1024 / Math.max(w, h); w = Math.round(w * k); h = Math.round(h * k); }
+      var c = document.createElement('canvas'); c.width = w; c.height = h;
       try { c.getContext('2d').drawImage(img, 0, 0, w, h); c.toBlob(function (b) { b ? res(b) : rej(new Error('png')); }, 'image/png'); } catch (e) { rej(e); }
     });
   }
