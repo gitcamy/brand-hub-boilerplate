@@ -207,10 +207,15 @@
   /* ---------- type ---------- */
   var ROLES = B.typeRoles || [];
   function role(id) { return ROLES.filter(function (x) { return x.id === id; })[0]; }
-  $('spec').textContent = B.font.family; $('glyphs').textContent = B.font.glyphs || '';
-  // The specimen is always in the main font, even when ui.font sets the hub's text to another family.
-  $('spec').style.fontFamily = $('glyphs').style.fontFamily = '"' + B.font.family + '", ' + B.font.fallback;
-  if (ROLES[0]) $('spec').style.fontFeatureSettings = ROLES[0].features || 'normal';
+  // One specimen per brand font: its name and the glyph line, each set in that font.
+  ALLFONTS.forEach(function (f, k) {
+    var stack = '"' + f.family + '", ' + (f.fallback || 'sans-serif'), ws = Object.keys(f.files || {}).map(Number).sort(function (a, b) { return a - b; });
+    var w = k === 0 ? +getComputedStyle(document.documentElement).getPropertyValue('--heading-weight') || ws[0] : (ws.indexOf(400) >= 0 ? 400 : ws[0]);
+    var box = el('div'), name = el('p', 'spec', f.family), gl = el('p', 'glyphs', f.glyphs || B.font.glyphs || '');
+    name.style.fontFamily = gl.style.fontFamily = stack; name.style.fontWeight = w;
+    name.style.fontFeatureSettings = (k === 0 && ROLES[0] && !ROLES[0].font && ROLES[0].features) || f.features || 'normal';
+    box.append(name, gl); $('specs').append(box);
+  });
   /* type tester: free text, a type role preset, and font, weight, size, tracking, leading controls */
   // Brand fonts: the main font, then any additionalFonts (loaded here). The Font field only shows when there is more than one.
   var FONTS = ALLFONTS.map(function (f) { var fb = f.fallback || 'sans-serif'; return { name: f.family, fallback: fb, stack: '"' + f.family + '", ' + fb, main: !!f.main, files: f.files || {}, wn: f.weightNames || {}, features: f.features, metrics: f.metrics }; });

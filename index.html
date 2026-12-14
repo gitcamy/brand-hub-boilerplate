@@ -75,6 +75,7 @@ nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
 .tile{border:1px solid var(--line);border-radius:10px;padding:14px;min-height:96px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:10px}
 .tile b{font-size:22px;font-weight:600;letter-spacing:-.02em}.tile small{font:500 11.5px var(--mono)}
+.specs{display:grid;gap:28px}
 .spec{font-size:clamp(32px,6vw,64px);font-weight:600;letter-spacing:-.05em;line-height:.95;margin:0 0 10px;}
 .glyphs{font-size:22px;line-height:1.4;color:var(--muted);margin:0;overflow-wrap:anywhere}
 .tt{display:grid;gap:18px}
@@ -133,8 +134,7 @@ nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
 
 <section id="p-type" class="panel" hidden>
   <div class="panel-head"><div><h2>Typography</h2></div></div>
-  <p class="spec" id="spec"></p>
-  <p class="glyphs" id="glyphs"></p>
+  <div class="specs" id="specs"></div>
   <div class="hsec"><h3>Type tester</h3><p>Pick a style, then type.</p>
     <div class="tt card">
       <div class="ttc">
