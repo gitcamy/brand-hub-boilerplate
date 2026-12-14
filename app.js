@@ -155,8 +155,7 @@
   });
   (B.pairs || []).forEach(function (p) { tile('combos', p[0], p[1], nm(p[1]) + ' on ' + nm(p[0]), p[1] + ' on ' + p[0] + '  ·  ' + ratio(p[0], p[1]).toFixed(1) + ':1', function () { copyText('color: ' + p[1] + '; background: ' + p[0] + ';', 'CSS for this pair'); }); });
   (B.gradients || []).forEach(function (g) { var css = 'linear-gradient(' + (g.angle == null ? 90 : g.angle) + 'deg, ' + g.from + ', ' + g.to + ')'; tile('grads', css, on(g.to), g.name, g.from + ' to ' + g.to, function () { copyText(css, 'gradient CSS'); }); });
-  (B.uiColors || []).forEach(function (u) { tile('uicolors', u.hex, on(u.hex), u.name, u.hex, function () { copyText(fmt(u.hex, u.cssVar)); }); });
-  [['scales', B.scales], ['combos', B.pairs], ['grads', B.gradients], ['uicolors', B.uiColors]].forEach(function (x) { if (!x[1] || !x[1].length) $(x[0]).closest('.hsec').hidden = true; });
+  [['scales', B.scales], ['combos', B.pairs], ['grads', B.gradients]].forEach(function (x) { if (!x[1] || !x[1].length) $(x[0]).closest('.hsec').hidden = true; });
 
   /* ---------- type ---------- */
   var ROLES = B.typeRoles || [];

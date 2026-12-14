@@ -9,7 +9,7 @@ The repo ships set up for Megamind Labs as the example.
 | Section | What it does |
 | --- | --- |
 | Logos | Every logo in any palette color. Copy or download as SVG or PNG (2000, 4000, or 8000px wide, transparent background). |
-| Colors | Palette, scales, approved pairs with contrast ratios, gradients, and UI colors. Click to copy as HEX, RGB, or CSS variable. |
+| Colors | Palette, scales, approved pairs with contrast ratios, and gradients. Click to copy as HEX, RGB, or CSS variable. |
 | Typography | Type specimen, type roles with copyable CSS, and the spacing scale. |
 | Title generator | Set text in the brand font, then export as PNG (1x to 8x) or SVG. |
 | Icons | The logomark on each approved color pair as a circle, rounded square, or square. |

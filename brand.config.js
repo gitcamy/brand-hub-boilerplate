@@ -66,14 +66,6 @@ window.BRAND = {
     { name: 'Lime to White', from: '#E3F988', to: '#FFFFFF', angle: 90 },
   ],
 
-  // Extra UI colors outside the core palette. Leave empty to hide the section.
-  uiColors: [
-    { name: 'Grey', hex: '#999999', cssVar: '--grey' },
-    { name: 'Light grey', hex: '#BBBBBB', cssVar: '--light-grey' },
-    { name: 'Dark grey', hex: '#222222', cssVar: '--dark-grey' },
-    { name: 'Signal red', hex: '#E5484D', cssVar: '--signal-red' },
-  ],
-
   // Logos. Each file must be a single-color SVG with a viewBox; the hub recolors it.
   // pixelGrid (optional): for pixel-art marks, the number of cells across, so PNG sizes land on whole pixels.
   logos: [
