@@ -96,6 +96,7 @@
     PAGES.forEach(function (p) { $('p-' + p).hidden = p !== h; });
     document.querySelectorAll('#main a').forEach(function (a) { if (a.getAttribute('href') === '#' + h) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     window.scrollTo(0, 0);
+    if (h === 'type' && typeof fit === 'function') fit();
   }
   window.addEventListener('hashchange', route);
 
@@ -190,7 +191,7 @@
   /* ---------- type ---------- */
   var ROLES = B.typeRoles || [];
   function role(id) { return ROLES.filter(function (x) { return x.id === id; })[0]; }
-  $('typeNote').textContent = B.font.note || ''; $('spec').textContent = B.font.family; $('glyphs').textContent = B.font.glyphs || '';
+  $('spec').textContent = B.font.family; $('glyphs').textContent = B.font.glyphs || '';
   if (ROLES[0]) $('spec').style.fontFeatureSettings = ROLES[0].features || 'normal';
   /* type tester: free text, a type role preset, and font, weight, size, tracking, leading controls */
   // Brand fonts: the main font, then any additionalFonts (loaded here). The Font field only shows when there is more than one.
@@ -214,7 +215,9 @@
     box.value = TT.weight;
   }
   function ttFeat() { var f = FONTS[TT.font]; return f.main ? TT.features : f.features || 'normal'; }
-  function fit() { var t = $('ttText'); t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
+  // Grows the text box to fit its text. Skipped while the Typography tab is hidden (it would measure 0);
+  // it runs again when the tab opens and whenever the box changes width.
+  function fit() { var t = $('ttText'); if (!t.offsetParent) return; t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
   function drawTT() {
     var f = FONTS[TT.font], t = $('ttText');
     t.style.color = TT.color; t.style.background = ratio(TT.color, B.ui.surface) < 2.5 ? on(TT.color) : 'transparent'; t.style.paddingInline = '16px';
@@ -238,6 +241,7 @@
   $('ttSize').addEventListener('input', function () { TT.size = +this.value; ttCustom(); });
   $('ttText').addEventListener('input', function () { this.dataset.edited = '1'; fit(); });
   window.addEventListener('resize', fit);
+  if (window.ResizeObserver) { var lastW = 0; new ResizeObserver(function (e) { var w = e[0].contentRect.width; if (w !== lastW) { lastW = w; fit(); } }).observe($('ttText')); }
   // Exports: transparent background, in the chosen color. Copied SVG keeps live text; PNG and download embed the font.
   function ttOpts() { var f = FONTS[TT.font]; return { text: $('ttText').value, size: TT.size, weight: TT.weight, track: TT.track, lead: TT.lead, align: 'left', color: TT.color, bg: 'none', features: ttFeat(), family: f.name, fallback: f.fallback, metrics: f.metrics }; }
   function ttPng() { var o = ttOpts(), url = FONTS[TT.font].files[TT.weight]; return (url ? fontB64(url) : Promise.resolve(null)).then(function (b) { var s = textSvg(o, b); return svgToPng(s.svg, s.w * 2, s.h * 2); }); }
