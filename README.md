@@ -1,0 +1,59 @@
+# Brand hub
+
+A one-page brand hub you can point at any brand: logos, colors, typography, a title generator, and avatar icons, each with copy and download buttons. It is plain HTML, CSS, and JavaScript with no build step.
+
+The repo ships set up for Megamind Labs as the example.
+
+## What's in it
+
+| Section | What it does |
+| --- | --- |
+| Logos | Every logo in any palette color. Copy or download as SVG or PNG (2000, 4000, or 8000px wide, transparent background). |
+| Colors | Palette, scales, approved pairs with contrast ratios, gradients, and UI colors. Click to copy as HEX, RGB, or CSS variable. |
+| Typography | Type specimen, type roles with copyable CSS, and the spacing scale. |
+| Title generator | Set text in the brand font, then export as PNG (1x to 8x) or SVG. |
+| Icons | The logomark on each approved color pair as a circle, rounded square, or square. |
+
+## Run it
+
+The hub loads the logo and font files with `fetch`, so open it through a local server, not by double-clicking `index.html`.
+
+```sh
+python3 -m http.server 8000
+# then open http://localhost:8000
+```
+
+To put it online, deploy the folder as a static site (Vercel, Netlify, or GitHub Pages). There is nothing to build.
+
+## Set it up for a new brand
+
+1. Create a new repo from this one (it is a template repo: "Use this template" on GitHub).
+2. Edit `brand.config.js`. It is the only code file you need to touch. It holds the brand name, the hub's own colors, the palette, scales, pairs, gradients, type roles, spacing, and title generator defaults.
+3. Replace the files in `logos/` and list them under `logos` in the config.
+4. Replace the files in `fonts/` and list them under `font.files` in the config, one file per weight.
+
+### Logo files
+
+- Each logo must be a single-color SVG with a `viewBox`. The hub strips the fills and recolors it, so multi-color logos will come out flat.
+- For pixel-art marks, add `shape-rendering="crispEdges"` to the paths and set `pixelGrid` in the config (the number of cells across). PNG exports then land on whole pixels and stay hard-edged.
+
+### Fonts
+
+- Use `.woff2` files, and check the font's license allows web embedding. Exported PNGs and downloaded SVGs carry the font inside them.
+- `font.metrics` (ascent and descent as a fraction of the font size) positions exported text. Adjust it if exported titles sit too high or low for a new typeface.
+
+## Files
+
+```
+index.html         page shell and styles
+app.js             all behavior, driven by the config
+brand.config.js    everything brand-specific
+logos/             single-color SVGs
+fonts/             one .woff2 per weight, plus the font license
+```
+
+## Notes
+
+- Copying a PNG to the clipboard needs a secure page (https or localhost) and a browser that allows image copying. Download always works.
+- Copied SVG titles keep live text, so they need the brand font installed where you paste them. Downloaded SVGs embed the font.
+- Inter Display is included under the SIL Open Font License (`fonts/Inter-LICENSE.txt`).

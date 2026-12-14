@@ -1,0 +1,263 @@
+/* Brand hub: logos, colors, type, title generator, icons. Everything is driven by window.BRAND (brand.config.js). */
+(function () {
+  var B = window.BRAND;
+  var $ = function (i) { return document.getElementById(i); };
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  /* ---------- theme, fonts, header ---------- */
+  var root = document.documentElement.style;
+  root.setProperty('--paper', B.ui.background); root.setProperty('--card', B.ui.surface); root.setProperty('--ink', B.ui.text);
+  root.setProperty('--muted', B.ui.muted); root.setProperty('--accent', B.ui.accent); root.setProperty('--on-accent', B.ui.onAccent);
+  root.setProperty('--brand-font', '"' + B.font.family + '", ' + B.font.fallback);
+  root.setProperty('--brand-features', B.font.features || 'normal');
+  var WEIGHTS = Object.keys(B.font.files).map(Number).sort(function (a, b) { return a - b; });
+  var WN = B.font.weightNames || {};
+  var faces = el('style');
+  faces.textContent = WEIGHTS.map(function (w) { return '@font-face{font-family:"' + B.font.family + '";font-weight:' + w + ';font-style:normal;font-display:swap;src:url(' + B.font.files[w] + ')}'; }).join('\n');
+  document.head.append(faces);
+  document.title = B.name + ' brand hub';
+  $('brandName').textContent = B.name + ' brand hub';
+
+  /* ---------- helpers ---------- */
+  var SHORT = {};
+  B.palette.forEach(function (p) { SHORT[p.hex.toUpperCase()] = p.short || p.name; });
+  function nm(h) { return SHORT[h.toUpperCase()] || h; }
+  function slug(s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+  var toastT;
+  function toast(m) { var t = $('toast'); t.textContent = m; t.className = 'on'; clearTimeout(toastT); toastT = setTimeout(function () { t.className = ''; }, 2200); }
+  function copyText(t, what) {
+    var bad = function () { toast('Copying was blocked by the browser.'); };
+    try { navigator.clipboard.writeText(t).then(function () { toast('Copied ' + (what || t)); }, bad); } catch (e) { bad(); }
+  }
+  function rgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }); }
+  function lum(h) { var c = rgb(h).map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+  function ratio(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  function on(h) { return lum(h) > 0.4 ? '#000000' : '#FFFFFF'; }
+  document.documentElement.style.colorScheme = lum(B.ui.background) < 0.4 ? 'dark' : 'light';
+
+  // Rasterize an SVG string at exactly w x h pixels. The root width/height are rewritten first,
+  // so the browser draws the vector at full size instead of scaling a small bitmap up.
+  function svgToPng(svg, w, h) {
+    w = Math.round(w); h = Math.round(h);
+    svg = svg.replace(/^<svg([^>]*?) width="[^"]*" height="[^"]*"/, '<svg$1 width="' + w + '" height="' + h + '"');
+    return new Promise(function (res, rej) {
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var c = document.createElement('canvas'); c.width = w; c.height = h;
+          var x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, w, h);
+          c.toBlob(function (b) { b ? res(b) : rej(new Error('png')); }, 'image/png');
+        } catch (e) { rej(e); }
+      };
+      img.onerror = function () { rej(new Error('image')); };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    });
+  }
+  function copyPng(p) {
+    var bad = function () { toast('Copying images is blocked here. Use Download instead.'); };
+    try { navigator.clipboard.write([new ClipboardItem({ 'image/png': p })]).then(function () { toast('Image copied'); }, bad); } catch (e) { bad(); }
+  }
+  // Saves through a normal browser download. Inside a Claude artifact, uses its downloads capability instead.
+  var claudeDl = null;
+  if (window.claude && window.claude.use) window.claude.use('downloads').then(function (d) { claudeDl = d; }, function () {});
+  function save(name, data) {
+    Promise.resolve(data).then(function (d) {
+      if (claudeDl) return claudeDl.save({ filename: name, data: d });
+      var blob = d instanceof Blob ? d : new Blob([d], { type: /\.svg$/.test(name) ? 'image/svg+xml' : 'application/octet-stream' });
+      var a = document.createElement('a'), url = URL.createObjectURL(blob);
+      a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+    }).then(function () { toast('Saved ' + name); }, function (e) { toast(e && e.code === 'declined' ? 'Download cancelled.' : 'Could not save the file.'); });
+  }
+  function act(label, fn) { var b = el('button', 'act', label); b.type = 'button'; b.addEventListener('click', fn); return b; }
+  function seg(id, cur, fn) {
+    var box = $(id);
+    function paint(v) { box.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === String(v))); }); }
+    box.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; paint(b.getAttribute('data-v')); fn(b.getAttribute('data-v')); });
+    paint(cur); return paint;
+  }
+  function segBtn(id, v, label) { var b = el('button', null, label); b.type = 'button'; b.setAttribute('data-v', v); $(id).append(b); }
+  function swatches(box, list, cur, fn) {
+    var btns = [];
+    function paint(v) { btns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === v)); }); }
+    list.forEach(function (h) {
+      var b = el('button', 'sw' + (h === 'none' ? ' none' : '')); b.type = 'button'; b.setAttribute('data-v', h);
+      b.title = h === 'none' ? 'Transparent' : nm(h) + ' ' + h; b.setAttribute('aria-label', b.title); if (h !== 'none') b.style.background = h;
+      b.addEventListener('click', function () { paint(h); fn(h); }); btns.push(b); box.append(b);
+    });
+    paint(cur); return paint;
+  }
+  var HEXES = B.palette.map(function (p) { return p.hex; });
+
+  /* ---------- routing ---------- */
+  var PAGES = ['logos', 'colors', 'type', 'titles', 'icons'];
+  function route() {
+    var h = (location.hash || '#logos').slice(1); if (PAGES.indexOf(h) < 0) h = 'logos';
+    PAGES.forEach(function (p) { $('p-' + p).hidden = p !== h; });
+    document.querySelectorAll('#main a').forEach(function (a) { if (a.getAttribute('href') === '#' + h) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', route);
+
+  /* ---------- logos (loaded from the SVG files named in the config) ---------- */
+  var LOGOS = [], logoColor = B.defaultLogoColor || HEXES[0], logoPx = B.defaultPngWidth || 4000;
+  function loadLogo(L) {
+    return fetch(L.file).then(function (r) { if (!r.ok) throw new Error(L.file); return r.text(); }).then(function (txt) {
+      var doc = new DOMParser().parseFromString(txt, 'image/svg+xml'), svg = doc.documentElement;
+      var vb = (svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+      if (vb.length !== 4) throw new Error(L.file + ' needs a viewBox');
+      svg.querySelectorAll('[fill]').forEach(function (n) { if (n.getAttribute('fill') !== 'none') n.removeAttribute('fill'); });
+      svg.querySelectorAll('[style]').forEach(function (n) { n.style.removeProperty('fill'); });
+      var ser = new XMLSerializer(), inner = '';
+      svg.childNodes.forEach(function (n) { inner += ser.serializeToString(n); });
+      return { id: L.id, n: L.name, d: L.description || '', vb: vb, inner: inner.replace(/ xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, ''), pngScale: L.pngScale || 1, grid: L.pixelGrid || 0 };
+    });
+  }
+  function logoSvg(L, c) { return '<svg xmlns="http://www.w3.org/2000/svg" width="' + L.vb[2] + '" height="' + L.vb[3] + '" viewBox="' + L.vb.join(' ') + '" fill="' + c + '">' + L.inner + '</svg>'; }
+  function lsize(L) { var pw = logoPx * L.pngScale; if (L.grid) pw = Math.round(pw / L.grid) * L.grid; pw = Math.round(pw); return [pw, Math.round(pw * L.vb[3] / L.vb[2])]; }
+  function lname(L, c, ext) { return B.slug + '-' + L.id + '-' + slug(nm(c)) + '.' + ext; }
+  function drawLogos() {
+    var g = $('logoGrid'); g.textContent = '';
+    LOGOS.forEach(function (L) {
+      var card = el('div', 'lcard'), prev = el('div', 'lprev');
+      prev.style.background = ratio(logoColor, B.ui.background) < 2.5 ? on(logoColor) : B.ui.background; prev.innerHTML = logoSvg(L, logoColor);
+      var meta = el('div', 'lmeta'), info = el('div'); info.append(el('b', null, L.n), el('span', null, L.d + ' PNG: ' + lsize(L).join(' x ') + 'px.'));
+      var a = el('div', 'acts');
+      a.append(act('Copy SVG', function () { copyText(logoSvg(L, logoColor), L.n + ' SVG'); }),
+        act('Download SVG', function () { save(lname(L, logoColor, 'svg'), logoSvg(L, logoColor)); }),
+        act('Copy PNG', function () { var z = lsize(L); copyPng(svgToPng(logoSvg(L, logoColor), z[0], z[1])); }),
+        act('Download PNG', function () { var z = lsize(L); save(lname(L, logoColor, 'png'), svgToPng(logoSvg(L, logoColor), z[0], z[1])); }));
+      meta.append(info, a); card.append(prev, meta); g.append(card);
+    });
+  }
+  swatches($('logoColors'), HEXES, logoColor, function (h) { logoColor = h; drawLogos(); });
+  (B.pngWidths || [2000, 4000, 8000]).forEach(function (w) { segBtn('logoPx', w, w + 'px'); });
+  seg('logoPx', logoPx, function (v) { logoPx = +v; drawLogos(); });
+
+  /* ---------- colors ---------- */
+  var copyAs = 'hex';
+  function fmt(h, v) { return copyAs === 'rgb' ? 'rgb(' + rgb(h).join(', ') + ')' : copyAs === 'var' && v ? 'var(' + v + ')' : h; }
+  seg('copyAs', 'hex', function (v) { copyAs = v; });
+  function tile(box, bg, fg, title, sub, fn) { var b = el('button', 'tile'); b.type = 'button'; b.style.background = bg; b.style.color = fg; b.append(el('b', null, title), el('small', null, sub)); b.addEventListener('click', fn); $(box).append(b); }
+  B.palette.forEach(function (p) {
+    var b = el('button', 'pc'); b.type = 'button'; b.style.background = p.hex; b.style.color = on(p.hex);
+    b.append(el('b', null, p.name), el('small', null, p.role || ''), el('code', null, p.hex));
+    b.addEventListener('click', function () { copyText(fmt(p.hex, p.cssVar)); }); $('pal').append(b);
+  });
+  $('pal').style.gridTemplateColumns = 'repeat(' + Math.min(B.palette.length, 6) + ',1fr)';
+  (B.scales || []).forEach(function (s) {
+    var row = el('div', 'srow'); row.style.gridTemplateColumns = '72px repeat(' + s.steps.length + ',1fr)'; row.append(el('span', 'nm', s.name));
+    s.steps.forEach(function (st) {
+      var b = el('button', 'sc'); b.type = 'button'; b.style.background = st[1]; b.style.color = on(st[1]); b.title = (st[2] || '') + ' ' + st[1];
+      b.append(el('span', null, st[0]), el('span', null, st[1])); b.addEventListener('click', function () { copyText(fmt(st[1], st[2])); }); row.append(b);
+    });
+    $('scales').append(row);
+  });
+  (B.pairs || []).forEach(function (p) { tile('combos', p[0], p[1], nm(p[1]) + ' on ' + nm(p[0]), p[1] + ' on ' + p[0] + '  ·  ' + ratio(p[0], p[1]).toFixed(1) + ':1', function () { copyText('color: ' + p[1] + '; background: ' + p[0] + ';', 'CSS for this pair'); }); });
+  (B.gradients || []).forEach(function (g) { var css = 'linear-gradient(' + (g.angle == null ? 90 : g.angle) + 'deg, ' + g.from + ', ' + g.to + ')'; tile('grads', css, on(g.to), g.name, g.from + ' to ' + g.to, function () { copyText(css, 'gradient CSS'); }); });
+  (B.uiColors || []).forEach(function (u) { tile('uicolors', u.hex, on(u.hex), u.name, u.hex, function () { copyText(fmt(u.hex, u.cssVar)); }); });
+  [['scales', B.scales], ['combos', B.pairs], ['grads', B.gradients], ['uicolors', B.uiColors]].forEach(function (x) { if (!x[1] || !x[1].length) $(x[0]).closest('.hsec').hidden = true; });
+
+  /* ---------- type ---------- */
+  var ROLES = B.typeRoles || [];
+  function role(id) { return ROLES.filter(function (x) { return x.id === id; })[0]; }
+  function roleCss(r) { return 'font-family: "' + B.font.family + '", ' + B.font.fallback + ';\nfont-size: ' + r.size + 'px;\nfont-weight: ' + r.weight + ';\nletter-spacing: ' + (r.track / 100) + 'em;\nline-height: ' + r.leading + ';' + (r.features ? '\nfont-feature-settings: ' + r.features + ';' : ''); }
+  $('typeNote').textContent = B.font.note || ''; $('spec').textContent = B.font.family; $('glyphs').textContent = B.font.glyphs || '';
+  if (ROLES[0]) $('spec').style.fontFeatureSettings = ROLES[0].features || 'normal';
+  ROLES.forEach(function (r) {
+    var row = el('div', 'role'), k = el('div', 'k');
+    k.append(el('b', null, r.name), el('span', null, r.size + (r.mobile ? ' / ' + r.mobile : '') + 'px  ·  ' + (WN[r.weight] || '') + ' ' + r.weight), el('span', null, 'Tracking ' + r.track + '%  ·  Leading ' + r.leading), el('span', null, r.use || ''));
+    var s = el('div', 's', r.sample || B.name);
+    s.style.cssText = 'font-size:' + Math.min(r.size, 56) + 'px;font-weight:' + r.weight + ';letter-spacing:' + (r.track / 100) + 'em;line-height:' + Math.max(r.leading, 1.1) + ';font-feature-settings:' + (r.features || 'normal');
+    var a = el('div', 'acts'); a.append(act('Copy CSS', function () { copyText(roleCss(r), r.name + ' CSS'); }), act('Use in generator', function () { setPreset(r.id); location.hash = '#titles'; }));
+    row.append(k, s, a); $('roles').append(row);
+  });
+  (B.spacing || []).forEach(function (s) { var b = el('button', 'spi'); b.type = 'button'; var bar = el('i'); bar.style.width = s[1] + 'px'; b.append(bar, el('span', null, 'space-' + s[0] + '  ' + s[1] + 'px')); b.addEventListener('click', function () { copyText(s[1] + 'px'); }); $('spacing').append(b); });
+  if (!B.spacing || !B.spacing.length) $('spacing').closest('.hsec').hidden = true;
+
+  /* ---------- title generator ---------- */
+  var d0 = B.title || {}, r0 = role(d0.role) || ROLES[0] || { id: '', size: 64, weight: WEIGHTS[0], track: 0, leading: 1.1 };
+  var T = { text: d0.text || B.name, size: r0.size, weight: r0.weight, track: r0.track, lead: r0.leading, color: d0.color || HEXES[0], bg: d0.background || 'none', align: 'left', scale: 2, alt: true, role: r0.id };
+  var M = B.font.metrics || { ascent: 0.95, descent: 0.25 }, fontCache = {};
+  function fontB64(w) {
+    if (!fontCache[w]) fontCache[w] = fetch(B.font.files[w]).then(function (r) { if (!r.ok) throw new Error('font'); return r.arrayBuffer(); }).then(function (buf) { var u = new Uint8Array(buf), s = ''; for (var i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); });
+    return fontCache[w];
+  }
+  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function feats() { if (!T.alt) return 'normal'; var r = role(T.role); return (r && r.features) || B.font.features || 'normal'; }
+  function titleSvg(font) {
+    var lines = T.text.replace(/\r/g, '').split('\n'); if (!T.text.trim()) lines = [' '];
+    var fs = T.size, ls = T.track / 100 * fs, lh = T.lead * fs, pad = Math.round(Math.max(24, fs * 0.5)), m = $('meas'), em = M.ascent + M.descent;
+    m.style.cssText = 'position:absolute;left:-9999px;top:0;white-space:pre;visibility:hidden;font-family:"' + B.font.family + '",' + B.font.fallback + ';font-size:' + fs + 'px;font-weight:' + T.weight + ';letter-spacing:' + ls + 'px;font-feature-settings:' + feats();
+    var maxw = 0; lines.forEach(function (l) { m.textContent = l || ' '; var w = m.getBoundingClientRect().width - (l ? ls : 0); if (w > maxw) maxw = w; });
+    var extra = Math.max(0, (em + 0.04 - T.lead) * fs / 2), W = Math.ceil(maxw + pad * 2), H = Math.ceil(lines.length * lh + extra * 2 + pad * 2);
+    var y0 = pad + extra + (lh - em * fs) / 2 + M.ascent * fs, x = T.align === 'center' ? W / 2 + ls / 2 : pad;
+    var ts = lines.map(function (l, i) { return '<tspan x="' + x.toFixed(2) + '" y="' + (y0 + i * lh).toFixed(2) + '">' + esc(l) + '</tspan>'; }).join('');
+    var style = font ? '<defs><style>@font-face{font-family:"' + B.font.family + '";font-weight:' + T.weight + ';src:url(data:font/woff2;base64,' + font + ')}</style></defs>' : '';
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">' + style + (T.bg === 'none' ? '' : '<rect width="' + W + '" height="' + H + '" fill="' + T.bg + '"/>') +
+      '<text xml:space="preserve" font-family="\'' + B.font.family + '\', ' + B.font.fallback.replace(/"/g, "'") + '" font-size="' + fs + '" font-weight="' + T.weight + '" letter-spacing="' + ls.toFixed(2) + '" fill="' + T.color + '"' + (T.align === 'center' ? ' text-anchor="middle"' : '') + ' style="font-feature-settings:' + feats().replace(/"/g, "'") + '">' + ts + '</text></svg>';
+    return { svg: svg, w: W, h: H };
+  }
+  function tName(ext) { return (slug(T.text).slice(0, 40) || 'title') + '.' + ext; }
+  function embedded() { return fontB64(T.weight).then(function (b) { return titleSvg(b); }); }
+  function drawTitle() {
+    var o = titleSvg(null); $('tStage').innerHTML = o.svg; $('oSize').textContent = T.size + 'px'; $('oTrack').textContent = T.track + '%'; $('oLead').textContent = T.lead.toFixed(2);
+    $('tInfo').textContent = o.w + ' x ' + o.h + 'px artboard. PNG exports at ' + o.w * T.scale + ' x ' + o.h * T.scale + 'px' + (T.bg === 'none' ? ' with a transparent background.' : '.');
+  }
+  var paintW, paintP;
+  function syncCtl() { $('tSize').value = T.size; $('tTrack').value = T.track; $('tLead').value = T.lead; paintW(T.weight); paintP(T.role); }
+  function setPreset(id) { var r = role(id); if (!r) return; T.role = id; T.size = r.size; T.weight = r.weight; T.track = r.track; T.lead = r.leading; syncCtl(); drawTitle(); }
+  ROLES.forEach(function (r) { segBtn('tPreset', r.id, r.name.split(' /')[0]); });
+  WEIGHTS.forEach(function (w) { segBtn('tWeight', w, WN[w] || String(w)); });
+  paintP = seg('tPreset', T.role, setPreset);
+  paintW = seg('tWeight', T.weight, function (v) { T.weight = +v; drawTitle(); });
+  seg('tAlign', T.align, function (v) { T.align = v; drawTitle(); });
+  seg('tScale', T.scale, function (v) { T.scale = +v; drawTitle(); });
+  swatches($('tColor'), HEXES, T.color, function (h) { T.color = h; drawTitle(); });
+  swatches($('tBg'), ['none'].concat(HEXES), T.bg, function (h) { T.bg = h; drawTitle(); });
+  $('tText').value = T.text;
+  $('tText').addEventListener('input', function () { T.text = this.value; drawTitle(); });
+  $('tSize').addEventListener('input', function () { T.size = +this.value; drawTitle(); });
+  $('tTrack').addEventListener('input', function () { T.track = +this.value; drawTitle(); });
+  $('tLead').addEventListener('input', function () { T.lead = +this.value; drawTitle(); });
+  $('tAlt').addEventListener('change', function () { T.alt = this.checked; drawTitle(); });
+  function pngBlob() { return embedded().then(function (o) { return svgToPng(o.svg, o.w * T.scale, o.h * T.scale); }); }
+  $('tCopySvg').addEventListener('click', function () { copyText(titleSvg(null).svg, 'SVG'); });
+  $('tDlSvg').addEventListener('click', function () { save(tName('svg'), embedded().then(function (o) { return o.svg; })); });
+  $('tCopyPng').addEventListener('click', function () { copyPng(pngBlob()); });
+  $('tDlPng').addEventListener('click', function () { save(tName('png'), pngBlob()); });
+  $('tFontNote').textContent = 'Copied SVG keeps the text live, so it needs ' + B.font.family + ' installed wherever you paste it (Figma, for example). Downloaded SVG and PNG carry the font with them.';
+  syncCtl(); drawTitle();
+  if (document.fonts && document.fonts.load) WEIGHTS.forEach(function (w) { document.fonts.load(w + ' 20px "' + B.font.family + '"').then(drawTitle, function () {}); });
+
+  /* ---------- icons and avatars ---------- */
+  var shape = 'circle', IC = B.icon || {}, icPx = IC.size || 2048;
+  function iconSvg(p) {
+    var L = LOGOS.filter(function (x) { return x.id === IC.logo; })[0] || LOGOS[LOGOS.length - 1]; if (!L) return '';
+    var S = 1024, rx = shape === 'circle' ? S / 2 : shape === 'rounded' ? S * 0.18 : 0, f = IC.fill || 0.55;
+    var k = S * f / Math.max(L.vb[2], L.vb[3]), tx = (S - L.vb[2] * k) / 2 - L.vb[0] * k, ty = (S - L.vb[3] * k) / 2 - L.vb[1] * k;
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + S + '" height="' + S + '" viewBox="0 0 ' + S + ' ' + S + '"><rect width="' + S + '" height="' + S + '" rx="' + rx + '" fill="' + p[0] + '"/><g transform="translate(' + tx.toFixed(2) + ' ' + ty.toFixed(2) + ') scale(' + k.toFixed(4) + ')" fill="' + p[1] + '">' + L.inner + '</g></svg>';
+  }
+  function drawIcons() {
+    var g = $('icGrid'); g.textContent = '';
+    (B.pairs || []).forEach(function (p) {
+      var c = el('div', 'ic'), pv = el('div'); pv.innerHTML = iconSvg(p);
+      var label = nm(p[1]) + ' on ' + nm(p[0]), fn = B.slug + '-icon-' + slug(label) + '-' + shape, a = el('div', 'acts');
+      a.append(act('Copy SVG', function () { copyText(iconSvg(p), 'icon SVG'); }), act('Copy PNG', function () { copyPng(svgToPng(iconSvg(p), icPx, icPx)); }),
+        act('Download SVG', function () { save(fn + '.svg', iconSvg(p)); }), act('Download PNG', function () { save(fn + '.png', svgToPng(iconSvg(p), icPx, icPx)); }));
+      c.append(pv, el('small', null, label), a); g.append(c);
+    });
+  }
+  seg('icShape', shape, function (v) { shape = v; drawIcons(); });
+  $('icNote').textContent = 'The logomark on each approved color pair, for profile pictures, favicons, and app icons. PNGs export at ' + icPx + 'px.';
+
+  /* ---------- start ---------- */
+  route();
+  Promise.all((B.logos || []).map(loadLogo)).then(function (list) {
+    LOGOS = list; drawLogos(); drawIcons();
+    var mk = LOGOS.filter(function (x) { return x.id === IC.logo; })[0];
+    if (mk) $('brandMark').innerHTML = logoSvg(mk, B.ui.accent);
+  }, function (e) {
+    $('logoGrid').textContent = 'Could not load the logo files (' + (e && e.message) + '). Open the hub through a local server, not as a file. See README.md.';
+  });
+})();

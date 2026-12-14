@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brand hub</title>
+<style>
+/* Layout: sticky header with one tab per section. Colors and the font come from brand.config.js (set as CSS variables by app.js). */
+:root{--paper:#000;--card:#111;--ink:#fff;--muted:#8899A6;--accent:#E3F988;--on-accent:#000;--line:color-mix(in srgb,var(--ink) 22%,transparent);
+--brand-font:system-ui,sans-serif;--brand-features:normal;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:400 15px/1.55 var(--brand-font);-webkit-font-smoothing:antialiased;font-feature-settings:var(--brand-features)}
+h1,h2,h3{text-wrap:balance;margin:0;line-height:1.1;letter-spacing:-.03em;font-weight:600}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px}
+.muted{color:var(--muted)}
+[hidden]{display:none!important}
+header{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:10px;padding:16px 0 10px}
+.top h1{font-size:20px}
+#brandMark{display:flex}#brandMark svg{width:22px;height:22px}
+nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;text-decoration:none;padding:8px 12px;border-bottom:2px solid transparent;color:var(--muted);font-weight:500;font-size:14px;white-space:nowrap}
+nav a:hover{color:var(--ink)}
+nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
+.panel-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.panel-head h2{font-size:24px}
+.panel-head p{margin:4px 0 0;max-width:62ch}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top"><span id="brandMark" aria-hidden="true"></span><h1 id="brandName">Brand hub</h1></div>
+    <nav id="main" aria-label="Sections"><a href="#logos" aria-current="page">Logos</a><a href="#colors">Colors</a><a href="#type">Typography</a><a href="#titles">Title generator</a><a href="#icons">Icons</a></nav>
+  </div>
+</header>
+<main class="wrap" style="padding-top:24px;padding-bottom:64px">
+<style>
+.hub-note{font-size:13.5px;margin:0 0 18px;max-width:70ch;color:var(--muted)}
+.chipsel{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 16px}
+.lab{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-right:4px}
+.sw{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);padding:0}
+.sw[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:2px}
+.sw.none{background:repeating-conic-gradient(#3a3a3a 0 25%,#151515 0 50%) 0 0/10px 10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;background:transparent;padding:6px 11px;font-size:13px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);font-weight:600}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.act{border:1px solid var(--line);background:transparent;border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:500}
+.act:hover{border-color:var(--accent);color:var(--accent)}
+.hsec{margin-top:36px}.hsec>h3{font-size:19px;margin-bottom:4px}.hsec>p{margin:0 0 14px;font-size:13.5px;color:var(--muted);max-width:70ch}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--accent);color:var(--on-accent);font-weight:600;font-size:13.5px;padding:8px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+.lgrid{display:grid;gap:14px}
+.lcard{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.lprev{display:flex;align-items:center;justify-content:center;padding:48px 32px;min-height:210px}
+.lprev svg{max-width:100%;height:auto;max-height:150px;width:auto}
+.lmeta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+.lmeta b{font-weight:600}.lmeta span{display:block;font-size:12.5px;color:var(--muted)}
+.pal{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+@media (max-width:720px){.pal{grid-template-columns:1fr 1fr!important}}
+.pc{border:0;text-align:left;padding:96px 14px 14px;min-height:220px;display:block;border-radius:0}
+.pc b{display:block;font-size:20px;font-weight:600;letter-spacing:-.02em}.pc small{display:block;font-size:12.5px;opacity:.8}.pc code{font:500 13px var(--mono);display:block;margin-top:10px}
+.scwrap{overflow-x:auto}.scales{min-width:620px}
+.srow{display:grid;grid-template-columns:72px repeat(10,1fr);margin-bottom:6px}
+.srow .nm{font-size:13px;color:var(--muted);align-self:center}
+.sc{border:0;height:58px;padding:5px;font:500 10.5px var(--mono);display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;border-radius:0;text-align:left}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.tile{border:1px solid var(--line);border-radius:10px;padding:14px;min-height:96px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+.tile b{font-size:22px;font-weight:600;letter-spacing:-.02em}.tile small{font:500 11.5px var(--mono)}
+.spec{font-size:clamp(44px,10vw,120px);font-weight:600;letter-spacing:-.05em;line-height:.95;margin:0 0 10px;}
+.glyphs{font-size:22px;line-height:1.4;color:var(--muted);max-width:60ch;margin:0;overflow-wrap:anywhere}
+.role{display:grid;grid-template-columns:170px 1fr auto;gap:16px;align-items:center;padding:16px 0;border-top:1px solid var(--line)}
+@media (max-width:760px){.role{grid-template-columns:1fr}}
+.role .k b{display:block;font-weight:600}.role .k span{font:400 12px/1.5 var(--mono);color:var(--muted);display:block}
+.role .s{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+.sp{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.spi{border:1px solid var(--line);background:transparent;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;font:400 12px var(--mono)}
+.spi i{display:block;height:10px;background:var(--accent);border-radius:2px}
+.tg{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:880px){.tg{grid-template-columns:minmax(0,1fr)}}
+.ctl{display:grid;gap:14px}
+.ctl .lb{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;display:flex;justify-content:space-between;margin-bottom:6px}
+.ctl .lb output{font-family:var(--mono);letter-spacing:0;text-transform:none}
+.ctl textarea{display:block;width:100%;resize:vertical;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:400 15px/1.5 var(--body);padding:10px 12px}
+.ctl input[type=range]{width:100%;accent-color:var(--accent)}
+.ctl .chipsel{margin:0}
+.stage{border:1px solid var(--line);border-radius:10px;min-height:300px;display:flex;align-items:center;justify-content:center;padding:20px;background:repeating-conic-gradient(#1a1a1a 0 25%,#0c0c0c 0 50%) 0 0/20px 20px;overflow:hidden}
+.stage svg{max-width:100%;height:auto;display:block}
+.igrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.ic{border:1px solid var(--line);border-radius:10px;padding:18px 14px;background:var(--card);display:grid;gap:10px;justify-items:center;text-align:center}
+.ic svg{width:96px;height:96px}.ic small{color:var(--muted);font-size:12.5px}.ic .acts{justify-content:center}
+</style>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="meas" aria-hidden="true" style="position:absolute;left:-9999px;top:0;white-space:pre;visibility:hidden"></div>
+
+<section id="p-logos" class="panel">
+  <div class="panel-head"><div><h2>Logos</h2><p class="muted">Pick a color, then copy or download. SVGs are vector. PNGs export on a transparent background at the size you pick.</p></div></div>
+  <div class="chipsel" id="logoColors"><span class="lab">Color</span></div>
+  <div class="chipsel"><span class="lab">PNG size</span><div class="seg" id="logoPx"></div></div>
+  <div class="lgrid" id="logoGrid"></div>
+</section>
+
+<section id="p-colors" class="panel" hidden>
+  <div class="panel-head"><div><h2>Colors</h2><p class="muted">Click any color to copy it.</p></div>
+    <div class="chipsel" style="margin:0"><span class="lab">Copy as</span><div class="seg" id="copyAs"><button data-v="hex" aria-pressed="true">HEX</button><button data-v="rgb" aria-pressed="false">RGB</button><button data-v="var" aria-pressed="false">CSS variable</button></div></div></div>
+  <div class="pal" id="pal"></div>
+  <div class="hsec"><h3>Scales</h3><p>Tints and shades of each brand color.</p><div class="scwrap"><div class="scales" id="scales"></div></div></div>
+  <div class="hsec"><h3>Approved combinations</h3><p>Text and background pairs approved for use, with their contrast ratio.</p><div class="tiles" id="combos"></div></div>
+  <div class="hsec"><h3>Gradients</h3><p>Click to copy as CSS.</p><div class="tiles" id="grads"></div></div>
+  <div class="hsec"><h3>UI colors</h3><p>Extra colors used in the website or product UI. They are not part of the core palette.</p><div class="tiles" id="uicolors"></div></div>
+</section>
+
+<section id="p-type" class="panel" hidden>
+  <div class="panel-head"><div><h2>Typography</h2><p class="muted" id="typeNote"></p></div></div>
+  <p class="spec" id="spec"></p>
+  <p class="glyphs" id="glyphs"></p>
+  <div class="hsec"><h3>Type roles</h3><p>Sizes are the web defaults (desktop / mobile). Decks and social scale them, but the weight, tracking, and leading stay.</p><div id="roles"></div></div>
+  <div class="hsec"><h3>Spacing scale</h3><p>Click to copy.</p><div class="sp" id="spacing"></div></div>
+</section>
+
+<section id="p-titles" class="panel" hidden>
+  <div class="panel-head"><div><h2>Title generator</h2><p class="muted">Set a line in the brand font, then copy or download it as a PNG or SVG.</p></div></div>
+  <div class="tg">
+    <div class="ctl card">
+      <div><div class="lb"><label for="tText">Text</label></div><textarea id="tText" rows="3"></textarea></div>
+      <div><div class="lb"><span>Start from a type role</span></div><div class="seg" id="tPreset"></div></div>
+      <div><div class="lb"><span>Weight</span></div><div class="seg" id="tWeight"></div></div>
+      <div><div class="lb"><label for="tSize">Size</label><output id="oSize"></output></div><input type="range" id="tSize" min="12" max="240" step="1"></div>
+      <div><div class="lb"><label for="tTrack">Tracking</label><output id="oTrack"></output></div><input type="range" id="tTrack" min="-8" max="6" step="0.5"></div>
+      <div><div class="lb"><label for="tLead">Leading</label><output id="oLead"></output></div><input type="range" id="tLead" min="0.8" max="1.8" step="0.05"></div>
+      <div><div class="lb"><span>Text color</span></div><div class="chipsel" id="tColor"></div></div>
+      <div><div class="lb"><span>Background</span></div><div class="chipsel" id="tBg"></div></div>
+      <div><div class="lb"><span>Align</span></div><div class="seg" id="tAlign"><button data-v="left">Left</button><button data-v="center">Center</button></div></div>
+      <div><div class="lb"><span>PNG size</span></div><div class="seg" id="tScale"><button data-v="1">1x</button><button data-v="2">2x</button><button data-v="4">4x</button><button data-v="8">8x</button></div></div>
+      <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="tAlt" checked style="accent-color:var(--accent)"> Stylistic alternates</label>
+    </div>
+    <div>
+      <div class="stage" id="tStage"></div>
+      <div class="acts" style="margin-top:12px">
+        <button class="act" id="tCopyPng">Copy PNG</button><button class="act" id="tDlPng">Download PNG</button>
+        <button class="act" id="tCopySvg">Copy SVG</button><button class="act" id="tDlSvg">Download SVG</button>
+      </div>
+      <p class="hub-note" style="margin-top:12px" id="tInfo"></p>
+      <p class="hub-note" id="tFontNote"></p>
+    </div>
+  </div>
+</section>
+
+<section id="p-icons" class="panel" hidden>
+  <div class="panel-head"><div><h2>Icons and avatars</h2><p class="muted" id="icNote"></p></div>
+    <div class="chipsel" style="margin:0"><span class="lab">Shape</span><div class="seg" id="icShape"><button data-v="circle" aria-pressed="true">Circle</button><button data-v="rounded" aria-pressed="false">Rounded</button><button data-v="square" aria-pressed="false">Square</button></div></div></div>
+  <div class="igrid" id="icGrid"></div>
+</section>
+
+</main>
+<script src="brand.config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
