@@ -223,6 +223,16 @@
   // A type role can name its font with `font` (a family name); otherwise it uses the main font.
   function roleFont(r) { var i = -1; FONTS.forEach(function (f, k) { if (r && r.font && f.name === r.font) i = k; }); return i < 0 ? 0 : i; }
   if (FONTS.length < 2) $('ttFont').closest('.tf').hidden = true;
+  // A specimen (name and glyphs) for each additional brand font, under the main one.
+  var specAt = $('glyphs');
+  FONTS.slice(1).forEach(function (f, i) {
+    var ws = Object.keys(f.files).map(Number).sort(function (a, b) { return a - b; });
+    var sp = el('p', 'spec', f.name), gl = el('p', 'glyphs', (B.additionalFonts[i].glyphs || B.font.glyphs || ''));
+    sp.style.fontFamily = gl.style.fontFamily = f.stack;
+    sp.style.fontWeight = gl.style.fontWeight = ws[0] || 400; sp.style.letterSpacing = '0'; sp.style.marginTop = '32px';
+    sp.style.fontFeatureSettings = gl.style.fontFeatureSettings = f.features || 'normal';
+    specAt.after(sp, gl); specAt = gl;
+  });
   var tr0 = ROLES[0] || { size: 48, weight: WEIGHTS[0], track: 0, leading: 1.2 };
   var TT = { color: B.ui.text, role: tr0.id || '', font: roleFont(tr0), size: tr0.size, weight: tr0.weight, track: tr0.track, lead: tr0.leading, features: tr0.features || B.font.features || 'normal' };
   function roleLabel(r) { var f = FONTS[roleFont(r)], n = f.wn[r.weight]; return r.name + '  ·  ' + (FONTS.length > 1 ? f.name + '  ·  ' : '') + r.size + (r.mobile ? '/' + r.mobile : '') + 'px  ·  ' + (n ? n + ' ' : '') + r.weight + '  ·  ' + r.track + '%  ·  ' + r.leading + (r.use ? '  ·  ' + r.use : ''); }
