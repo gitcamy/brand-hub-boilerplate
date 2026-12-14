@@ -14,6 +14,13 @@
   var uiF = fontByFamily(B.ui.font) || ALLFONTS[0];
   root.setProperty('--brand-font', '"' + uiF.family + '", ' + (uiF.fallback || 'sans-serif'));
   root.setProperty('--brand-features', uiF.features || 'normal');
+  // Headings (the brand name, page and section titles) use the main font at the top type role's weight,
+  // or the heaviest weight up to 600 the main font has, so a font without a bold is never faked bold.
+  var mainW = Object.keys(B.font.files).map(Number).sort(function (a, b) { return a - b; });
+  var topRole = (B.typeRoles || [])[0], hw = topRole && !topRole.font && mainW.indexOf(topRole.weight) >= 0 ? topRole.weight : mainW.filter(function (w) { return w <= 600; }).pop() || mainW[0];
+  root.setProperty('--heading-font', '"' + B.font.family + '", ' + B.font.fallback);
+  root.setProperty('--heading-weight', hw);
+  root.setProperty('--heading-features', (topRole && !topRole.font && topRole.features) || B.font.features || 'normal');
   var WEIGHTS = Object.keys(B.font.files).map(Number).sort(function (a, b) { return a - b; });
   var WN = B.font.weightNames || {};
   var faces = el('style');
