@@ -82,7 +82,7 @@ assets/            stock photos or illustrations for the Assets tab
 fonts/             one .woff2 per weight, plus the font license
 brand-guide/       your brand guide PDF for /setup-brand (gitignored)
 SETUP.md           the setup steps /setup-brand follows
-tools/             scripts that turn PDF pages into images
+tools/             PDF page renderer, contact sheets, and check.js (checks the config)
 .claude/commands/  the /setup-brand command
 ```
 

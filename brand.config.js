@@ -14,6 +14,7 @@ window.BRAND = {
     muted: '#8899A6',
     accent: '#E3F988',
     onAccent: '#000000',
+    // font: 'Family name', // optional: the font for the hub's own text, if not the main font (a body font, say)
   },
 
   // The brand typeface. One file per weight, in fonts/.
@@ -90,6 +91,7 @@ window.BRAND = {
   icon: { logo: 'logomark', fill: 0.555, size: 2048 },
 
   // Type roles. track is letter-spacing in % of the font size; features is a font-feature-settings value.
+  // mobile is optional. font (a family name from additionalFonts) is optional; without it a role uses the main font.
   typeRoles: [
     { id: 'mega', name: 'Mega / H1', use: 'One per frame', size: 84, mobile: 64, weight: 600, track: -5, leading: 0.95, features: '"salt", "ss07", "ss02", "cv01"', sample: 'The Product Partner' },
     { id: 'heading', name: 'Heading / H2', use: 'Section openers', size: 52, mobile: 36, weight: 600, track: -3, leading: 1.05, features: '"salt", "ss07", "ss02"', sample: 'Investor ready. Market ready.' },
@@ -98,8 +100,9 @@ window.BRAND = {
     { id: 'label', name: 'Label', use: 'Chips, buttons', size: 14, mobile: 12, weight: 600, track: -1, leading: 1.3, features: '"salt", "ss02"', sample: 'BOOK A CALL' },
   ],
 
-  // More brand fonts, if the brand has them (a serif for editorial, say). With more than one brand font,
-  // the type tester shows a Font picker. Same shape as font: { family, fallback, files: { weight: url }, weightNames, features }.
+  // More brand fonts, if the brand has them (a sans for body text, say). Type roles pick one with `font`, and
+  // the type tester shows a Font picker. Same shape as font: { family, fallback, files: { weight: url }, weightNames, features, metrics }.
+  // A variable font is one file: list it under every weight it covers.
   additionalFonts: [],
 
   // The icon set on the Icons tab: single-color SVG icons with a viewBox, recolored in any palette color like the logos.
