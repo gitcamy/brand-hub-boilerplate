@@ -37,7 +37,7 @@ nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
 <header>
   <div class="wrap">
     <div class="top"><span id="brandMark" aria-hidden="true"></span><h1 id="brandName">Brand hub</h1></div>
-    <nav id="main" aria-label="Sections"><a href="#logos" aria-current="page">Logos</a><a href="#colors">Colors</a><a href="#type">Typography</a><a href="#titles">Title generator</a><a href="#icons">Icons</a><a href="#assets">Assets</a><a href="#design">DESIGN.md</a></nav>
+    <nav id="main" aria-label="Sections"><a href="#logos" aria-current="page">Logos</a><a href="#colors">Colors</a><a href="#type">Typography</a><a href="#titles">Title generator</a><a href="#icons">Icons</a><a href="#avatars">Avatars</a><a href="#assets">Assets</a><a href="#design">DESIGN.md</a></nav>
   </div>
 </header>
 <main class="wrap" style="padding-top:24px;padding-bottom:64px">
@@ -188,20 +188,21 @@ nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
 </section>
 
 <section id="p-icons" class="panel" hidden>
-  <div class="panel-head"><div><h2>Icons</h2></div></div>
-  <div class="hsec" id="isSec" style="margin-top:0"><div class="panel-head"><div><h3>Icon set</h3><p class="muted" id="isNote"></p></div>
+  <div class="panel-head"><div><h2>Icons</h2><p class="muted" id="isNote"></p></div>
     <div class="chipsel" id="isColors" style="margin:0"><span class="lab">Color</span></div></div>
-    <div class="isgrid" id="isGrid"></div></div>
-  <div class="hsec"><div class="panel-head"><div><h3>Avatars</h3><p class="muted" id="icNote"></p></div>
+  <div class="isgrid" id="isGrid"></div>
+</section>
+
+<section id="p-avatars" class="panel" hidden>
+  <div class="panel-head"><div><h2>Avatars</h2><p class="muted" id="icNote"></p></div>
     <div class="chipsel" style="margin:0"><span class="lab">Shape</span><div class="seg" id="icShape"><button data-v="circle" aria-pressed="true">Circle</button><button data-v="rounded" aria-pressed="false">Rounded</button><button data-v="square" aria-pressed="false">Square</button></div></div></div>
-  <div class="igrid" id="icGrid"></div></div>
+  <div class="igrid" id="icGrid"></div>
 </section>
 
 <section id="p-assets" class="panel" hidden>
   <div class="panel-head"><div><h2 id="asTitle">Assets</h2><p class="muted" id="asNote"></p></div></div>
   <div class="chipsel" id="asCats"></div>
   <div class="agrid" id="asGrid"></div>
-  <p class="muted" id="asEmpty" hidden>No assets yet. Put the files in <code>assets/</code> and list them under <code>assets.items</code> in brand.config.js.</p>
 </section>
 
 <section id="p-design" class="panel" hidden>

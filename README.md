@@ -6,13 +6,16 @@ The repo ships set up for Megamind Labs as the example.
 
 ## What's in it
 
+Icons, Avatars, and Assets only show when the config has something for them.
+
 | Section | What it does |
 | --- | --- |
 | Logos | Every logo in any palette color. Copy or download as SVG or PNG (2000, 4000, or 8000px wide, transparent background). |
 | Colors | Palette, scales, approved pairs with contrast ratios, and plain color and gradient images (PNG in social sizes, set by `imageSizes` in the config). Click to copy as HEX or RGB. |
 | Typography | Type specimen and a type tester (type any text, start from a type role, change weight, size, and color (and font, if the brand has more than one), then copy as PNG or SVG or download it; tracking and leading come from the role). |
 | Title generator | Set text in the brand font, then export as PNG (1x to 8x) or SVG. |
-| Icons | The brand's icon set in any palette color (copy or download as SVG or PNG), and the logomark on each approved color pair as an avatar: circle, rounded square, or square. |
+| Icons | The brand's icon set in any palette color. Copy or download as SVG or PNG. |
+| Avatars | The logomark on each approved color pair as a circle, rounded square, or square. |
 | Assets | The brand's own files (stock photos, illustrations) to copy or download, with an optional category filter. |
 | DESIGN.md | The technical specs (CSS variables, scales, UI colors, contrast, type styles as CSS, spacing, logo files) as one Markdown file to copy or download, for developers, agencies, and AI coding tools. |
 

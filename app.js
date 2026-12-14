@@ -90,7 +90,12 @@
   var HEXES = B.palette.map(function (p) { return p.hex; });
 
   /* ---------- routing ---------- */
-  var PAGES = ['logos', 'colors', 'type', 'titles', 'icons', 'assets', 'design'];
+  var PAGES = ['logos', 'colors', 'type', 'titles', 'icons', 'avatars', 'assets', 'design'];
+  // Pages with nothing to show (no icons, no avatars, no assets) are dropped from the menu.
+  function dropPage(p) {
+    var i = PAGES.indexOf(p); if (i < 0) return; PAGES.splice(i, 1); $('p-' + p).hidden = true;
+    var a = document.querySelector('#main a[href="#' + p + '"]'); if (a) a.hidden = true;
+  }
   function route() {
     var h = (location.hash || '#logos').slice(1); if (PAGES.indexOf(h) < 0) h = 'logos';
     PAGES.forEach(function (p) { $('p-' + p).hidden = p !== h; });
@@ -331,6 +336,7 @@
     });
   }
   seg('icShape', shape, function (v) { shape = v; drawIcons(); });
+  if (!(B.pairs || []).length || !(B.logos || []).length) dropPage('avatars');
 
   /* icon set: single-color SVG icons from the config, recolored like the logos */
   var ISET = [], isColor = B.defaultIconColor || B.defaultLogoColor || HEXES[0], isPx = (B.iconSet && B.iconSet.pngSize) || 1024;
@@ -348,7 +354,7 @@
   swatches($('isColors'), HEXES, isColor, function (h) { isColor = h; drawIconSet(); });
   $('isNote').textContent = 'Pick a color, then copy or download.';
   var IS_ITEMS = (B.iconSet && B.iconSet.items) || [];
-  if (!IS_ITEMS.length) $('isSec').hidden = true;
+  if (!IS_ITEMS.length) dropPage('icons');
   else Promise.all(IS_ITEMS.map(function (it) { return loadLogo({ id: slug(it.name || it.file.split('/').pop().replace(/\.svg$/i, '')), name: it.name || it.file, file: it.file }); }))
     .then(function (list) { ISET = list; drawIconSet(); }, function (e) { $('isGrid').textContent = 'Could not load an icon (' + (e && e.message) + ').'; });
   $('icNote').textContent = 'The logomark on each approved color pair, for profile pictures, favicons, and app icons. PNGs export at ' + icPx + 'px.';
@@ -382,12 +388,12 @@
         act('Download', function () { save(fileName(a.file), fetch(a.file).then(function (r) { if (!r.ok) throw new Error('file'); return r.blob(); })); }));
       meta.append(cap, acts); card.append(img, meta); g.append(card);
     });
-    $('asEmpty').hidden = AITEMS.length > 0;
   }
   var CATS = AITEMS.map(function (a) { return a.category; }).filter(function (c, i, all) { return c && all.indexOf(c) === i; });
   if (CATS.length > 1) {
     ['All'].concat(CATS).forEach(function (c) { var b = el('button', 'act', c); b.type = 'button'; b.setAttribute('aria-pressed', String(c === asCat)); b.addEventListener('click', function () { asCat = c; $('asCats').querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x.textContent === c)); }); drawAssets(); }); $('asCats').append(b); });
   } else $('asCats').hidden = true;
+  if (!AITEMS.length) dropPage('assets');
   drawAssets();
 
   /* ---------- DESIGN.md: the technical specs as one Markdown file, built from the config ---------- */
