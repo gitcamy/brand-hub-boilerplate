@@ -102,6 +102,15 @@ window.BRAND = {
   // the type tester shows a Font picker. Same shape as font: { family, fallback, files: { weight: url }, weightNames, features }.
   additionalFonts: [],
 
+  // The Assets tab: the brand's own files, such as stock photos, illustrations, or icons. Put them in assets/.
+  // title names the tab's heading. Each item is { file, name, category, credit }; only file is required.
+  // With more than one category, the tab shows a filter. JPG, PNG, WebP, and SVG all work.
+  assets: {
+    title: 'Stock images',
+    note: 'Approved photos for decks, social posts, and the website.',
+    items: [],
+  },
+
   // Used only in the DESIGN.md tab, for developers and design tools. Neither shows elsewhere in the hub.
   // Extra UI colors outside the core palette, for the website or product.
   uiColors: [

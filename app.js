@@ -90,7 +90,7 @@
   var HEXES = B.palette.map(function (p) { return p.hex; });
 
   /* ---------- routing ---------- */
-  var PAGES = ['logos', 'colors', 'type', 'titles', 'icons', 'design'];
+  var PAGES = ['logos', 'colors', 'type', 'titles', 'icons', 'assets', 'design'];
   function route() {
     var h = (location.hash || '#logos').slice(1); if (PAGES.indexOf(h) < 0) h = 'logos';
     PAGES.forEach(function (p) { $('p-' + p).hidden = p !== h; });
@@ -332,6 +332,41 @@
   }
   seg('icShape', shape, function (v) { shape = v; drawIcons(); });
   $('icNote').textContent = 'The logomark on each approved color pair, for profile pictures, favicons, and app icons. PNGs export at ' + icPx + 'px.';
+
+  /* ---------- assets: the brand's own files (stock photos, illustrations, icons), listed in the config ---------- */
+  var AS = B.assets || {}, AITEMS = AS.items || [], asCat = 'All';
+  $('asTitle').textContent = AS.title || 'Assets'; $('asNote').textContent = AS.note || '';
+  function fileName(f) { return f.split('/').pop(); }
+  function isSvg(f) { return /\.svg$/i.test(f); }
+  function assetPng(a, img) {
+    // Copying to the clipboard needs PNG, so the image is redrawn at its full size.
+    return new Promise(function (res, rej) {
+      var w = img.naturalWidth || 2048, h = img.naturalHeight || 2048, c = document.createElement('canvas'); c.width = w; c.height = h;
+      try { c.getContext('2d').drawImage(img, 0, 0, w, h); c.toBlob(function (b) { b ? res(b) : rej(new Error('png')); }, 'image/png'); } catch (e) { rej(e); }
+    });
+  }
+  function drawAssets() {
+    var g = $('asGrid'); g.textContent = '';
+    AITEMS.filter(function (a) { return asCat === 'All' || a.category === asCat; }).forEach(function (a) {
+      var card = el('div', 'ac'), img = el('img', 'ap' + (isSvg(a.file) ? ' svg' : '')), meta = el('div', 'am'), cap = el('small'), acts = el('div', 'acts');
+      img.src = a.file; img.alt = a.name || ''; img.loading = 'lazy'; img.decoding = 'async';
+      var dims = el('span');
+      img.addEventListener('load', function () { if (!isSvg(a.file)) dims.textContent = img.naturalWidth + ' x ' + img.naturalHeight + 'px'; });
+      cap.append(el('b', null, a.name || fileName(a.file)));
+      if (a.credit) cap.append(el('span', 'cr', a.credit));
+      cap.append(dims);
+      if (isSvg(a.file)) acts.append(act('Copy SVG', function () { fetch(a.file).then(function (r) { return r.text(); }).then(function (t) { copyText(t, 'SVG'); }, function () { toast('Could not load the file.'); }); }));
+      acts.append(act(isSvg(a.file) ? 'Copy PNG' : 'Copy', function () { copyPng(assetPng(a, img)); }),
+        act('Download', function () { save(fileName(a.file), fetch(a.file).then(function (r) { if (!r.ok) throw new Error('file'); return r.blob(); })); }));
+      meta.append(cap, acts); card.append(img, meta); g.append(card);
+    });
+    $('asEmpty').hidden = AITEMS.length > 0;
+  }
+  var CATS = AITEMS.map(function (a) { return a.category; }).filter(function (c, i, all) { return c && all.indexOf(c) === i; });
+  if (CATS.length > 1) {
+    ['All'].concat(CATS).forEach(function (c) { var b = el('button', 'act', c); b.type = 'button'; b.setAttribute('aria-pressed', String(c === asCat)); b.addEventListener('click', function () { asCat = c; $('asCats').querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x.textContent === c)); }); drawAssets(); }); $('asCats').append(b); });
+  } else $('asCats').hidden = true;
+  drawAssets();
 
   /* ---------- DESIGN.md: the technical specs as one Markdown file, built from the config ---------- */
   function designMd() {
