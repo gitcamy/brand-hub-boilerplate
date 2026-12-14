@@ -10,7 +10,7 @@ The repo ships set up for Megamind Labs as the example.
 | --- | --- |
 | Logos | Every logo in any palette color. Copy or download as SVG or PNG (2000, 4000, or 8000px wide, transparent background). |
 | Colors | Palette, scales, approved pairs with contrast ratios, and plain color and gradient images (PNG in social sizes, set by `imageSizes` in the config). Click to copy as HEX or RGB. |
-| Typography | Type specimen, a type tester (type any text, start from a type role, change weight, size, and color (and font, if the brand has more than one), then copy as PNG or SVG or download it; tracking and leading come from the role), and the spacing scale. |
+| Typography | Type specimen and a type tester (type any text, start from a type role, change weight, size, and color (and font, if the brand has more than one), then copy as PNG or SVG or download it; tracking and leading come from the role). |
 | Title generator | Set text in the brand font, then export as PNG (1x to 8x) or SVG. |
 | Icons | The logomark on each approved color pair as a circle, rounded square, or square. |
 
@@ -28,7 +28,7 @@ To put it online, deploy the folder as a static site (Vercel, Netlify, or GitHub
 ## Set it up for a new brand
 
 1. Create a new repo from this one (it is a template repo: "Use this template" on GitHub).
-2. Edit `brand.config.js`. It is the only code file you need to touch. It holds the brand name, the hub's own colors, the palette, scales, pairs, gradients, type roles, spacing, and title generator defaults.
+2. Edit `brand.config.js`. It is the only code file you need to touch. It holds the brand name, the hub's own colors, the palette, scales, pairs, gradients, type roles, and title generator defaults.
 3. Replace the files in `logos/` and list them under `logos` in the config.
 4. Replace the files in `fonts/` and list them under `font.files` in the config, one file per weight.
 

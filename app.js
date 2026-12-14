@@ -246,8 +246,6 @@
     act('Download', function () { save((slug($('ttText').value).slice(0, 40) || 'text') + '.png', ttPng()); }));
   $('ttText').value = tr0.sample || B.name;
   swatches($('ttColor'), HEXES, TT.color, function (h) { TT.color = h; drawTT(); });
-  (B.spacing || []).forEach(function (s) { var b = el('button', 'spi'); b.type = 'button'; var bar = el('i'); bar.style.width = s[1] + 'px'; b.append(bar, el('span', null, 'space-' + s[0] + '  ' + s[1] + 'px')); b.addEventListener('click', function () { copyText(s[1] + 'px'); }); $('spacing').append(b); });
-  if (!B.spacing || !B.spacing.length) $('spacing').closest('.hsec').hidden = true;
 
   /* ---------- title generator ---------- */
   var d0 = B.title || {}, r0 = role(d0.role) || ROLES[0] || { id: '', size: 64, weight: WEIGHTS[0], track: 0, leading: 1.1 };

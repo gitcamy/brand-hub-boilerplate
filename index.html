@@ -87,9 +87,6 @@ nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
 #ttText{display:block;width:100%;resize:none;overflow:hidden;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:transparent;color:var(--ink);padding:24px 0;outline:none;overflow-wrap:anywhere}
 .ttf{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .ttf code{font:400 12px/1.5 var(--mono);color:var(--muted)}
-.sp{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
-.spi{border:1px solid var(--line);background:transparent;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;font:400 12px var(--mono)}
-.spi i{display:block;height:10px;background:var(--accent);border-radius:2px}
 .tg{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;align-items:start}
 @media (max-width:880px){.tg{grid-template-columns:minmax(0,1fr)}}
 .ctl{display:grid;gap:14px}
@@ -146,7 +143,6 @@ nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
       <textarea id="ttText" rows="1" spellcheck="false" aria-label="Test text"></textarea>
       <div class="ttf"><code id="ttMeta"></code><div class="acts" id="ttActs"></div></div>
     </div></div>
-  <div class="hsec"><h3>Spacing scale</h3><p>Click to copy.</p><div class="sp" id="spacing"></div></div>
 </section>
 
 <section id="p-titles" class="panel" hidden>
