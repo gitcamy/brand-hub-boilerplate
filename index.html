@@ -76,10 +76,17 @@ nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
 .tile b{font-size:22px;font-weight:600;letter-spacing:-.02em}.tile small{font:500 11.5px var(--mono)}
 .spec{font-size:clamp(44px,10vw,120px);font-weight:600;letter-spacing:-.05em;line-height:.95;margin:0 0 10px;}
 .glyphs{font-size:22px;line-height:1.4;color:var(--muted);max-width:60ch;margin:0;overflow-wrap:anywhere}
-.role{display:grid;grid-template-columns:170px 1fr auto;gap:16px;align-items:center;padding:16px 0;border-top:1px solid var(--line)}
-@media (max-width:760px){.role{grid-template-columns:1fr}}
-.role .k b{display:block;font-weight:600}.role .k span{font:400 12px/1.5 var(--mono);color:var(--muted);display:block}
-.role .s{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+.tt{display:grid;gap:18px}
+.ttc{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px 16px;align-items:end}
+.tf{display:grid;gap:6px;min-width:0}.tf.wide{grid-column:span 2}
+@media (max-width:560px){.tf.wide{grid-column:auto}}
+.tf>span{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;display:flex;justify-content:space-between}
+.tf output{font-family:var(--mono);letter-spacing:0;text-transform:none}
+.tf select{width:100%;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit;font-size:14px;padding:7px 10px}
+.tf input[type=range]{width:100%;accent-color:var(--accent);margin:6px 0}
+#ttText{display:block;width:100%;resize:none;overflow:hidden;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:transparent;color:var(--ink);padding:24px 0;outline:none;overflow-wrap:anywhere}
+.ttf{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.ttf code{font:400 12px/1.5 var(--mono);color:var(--muted)}
 .sp{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
 .spi{border:1px solid var(--line);background:transparent;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;font:400 12px var(--mono)}
 .spi i{display:block;height:10px;background:var(--accent);border-radius:2px}
@@ -127,7 +134,19 @@ nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
   <div class="panel-head"><div><h2>Typography</h2><p class="muted" id="typeNote"></p></div></div>
   <p class="spec" id="spec"></p>
   <p class="glyphs" id="glyphs"></p>
-  <div class="hsec"><h3>Type roles</h3><p>Sizes are the web defaults (desktop / mobile). Decks and social scale them, but the weight, tracking, and leading stay.</p><div id="roles"></div></div>
+  <div class="hsec"><h3>Type tester</h3><p>Type anything to see how it sets. Start from a type role, then change the font, size, or weight. Role sizes are the web defaults; decks and social scale them, but the weight, tracking, and leading stay.</p>
+    <div class="tt card">
+      <div class="ttc">
+        <label class="tf wide"><span>Style</span><select id="ttRole"></select></label>
+        <label class="tf"><span>Font</span><select id="ttFont"></select></label>
+        <label class="tf"><span>Weight</span><select id="ttWeight"></select></label>
+        <label class="tf"><span>Size <output id="ttSizeO"></output></span><input type="range" id="ttSize" min="8" max="200" step="1"></label>
+        <label class="tf"><span>Tracking <output id="ttTrackO"></output></span><input type="range" id="ttTrack" min="-8" max="10" step="0.5"></label>
+        <label class="tf"><span>Leading <output id="ttLeadO"></output></span><input type="range" id="ttLead" min="0.8" max="2" step="0.05"></label>
+      </div>
+      <textarea id="ttText" rows="1" spellcheck="false" aria-label="Test text"></textarea>
+      <div class="ttf"><code id="ttMeta"></code><div class="acts" id="ttActs"></div></div>
+    </div></div>
   <div class="hsec"><h3>Spacing scale</h3><p>Click to copy.</p><div class="sp" id="spacing"></div></div>
 </section>
 

@@ -190,17 +190,70 @@
   /* ---------- type ---------- */
   var ROLES = B.typeRoles || [];
   function role(id) { return ROLES.filter(function (x) { return x.id === id; })[0]; }
-  function roleCss(r) { return 'font-family: "' + B.font.family + '", ' + B.font.fallback + ';\nfont-size: ' + r.size + 'px;\nfont-weight: ' + r.weight + ';\nletter-spacing: ' + (r.track / 100) + 'em;\nline-height: ' + r.leading + ';' + (r.features ? '\nfont-feature-settings: ' + r.features + ';' : ''); }
   $('typeNote').textContent = B.font.note || ''; $('spec').textContent = B.font.family; $('glyphs').textContent = B.font.glyphs || '';
   if (ROLES[0]) $('spec').style.fontFeatureSettings = ROLES[0].features || 'normal';
-  ROLES.forEach(function (r) {
-    var row = el('div', 'role'), k = el('div', 'k');
-    k.append(el('b', null, r.name), el('span', null, r.size + (r.mobile ? ' / ' + r.mobile : '') + 'px  ·  ' + (WN[r.weight] || '') + ' ' + r.weight), el('span', null, 'Tracking ' + r.track + '%  ·  Leading ' + r.leading), el('span', null, r.use || ''));
-    var s = el('div', 's', r.sample || B.name);
-    s.style.cssText = 'font-size:' + Math.min(r.size, 56) + 'px;font-weight:' + r.weight + ';letter-spacing:' + (r.track / 100) + 'em;line-height:' + Math.max(r.leading, 1.1) + ';font-feature-settings:' + (r.features || 'normal');
-    var a = el('div', 'acts'); a.append(act('Copy CSS', function () { copyText(roleCss(r), r.name + ' CSS'); }), act('Use in generator', function () { setPreset(r.id); location.hash = '#titles'; }));
-    row.append(k, s, a); $('roles').append(row);
+  /* type tester: free text, a type role preset, and font, weight, size, tracking, leading controls */
+  // Brand fonts first (the main font, then any additionalFonts), then the comparison fonts. Fonts with files are loaded here.
+  var FONTS = [{ name: B.font.family, stack: '"' + B.font.family + '", ' + B.font.fallback, brand: true, main: true, wn: WN, features: B.font.features }]
+    .concat((B.additionalFonts || []).map(function (f) { return { name: f.family, stack: '"' + f.family + '", ' + (f.fallback || 'sans-serif'), files: f.files, brand: true, wn: f.weightNames || {}, features: f.features }; }))
+    .concat((B.testerFonts || []).map(function (f) { return { name: f.name, stack: f.files ? '"' + f.name + '", ' + (f.stack || 'sans-serif') : f.stack, files: f.files, wn: {} }; }));
+  var groups = {};
+  FONTS.forEach(function (f, i) {
+    if (f.files && !f.main) { var st = el('style'); st.textContent = Object.keys(f.files).map(function (w) { return '@font-face{font-family:"' + f.name + '";font-weight:' + w + ';font-style:normal;font-display:swap;src:url(' + f.files[w] + ')}'; }).join('\n'); document.head.append(st); }
+    var gk = f.brand ? 'Brand fonts' : 'Compare with';
+    if (!groups[gk]) { groups[gk] = el('optgroup'); groups[gk].label = gk; $('ttFont').append(groups[gk]); }
+    var o = el('option', null, f.name); o.value = i; groups[gk].append(o);
   });
+  var tr0 = ROLES[0] || { size: 48, weight: WEIGHTS[0], track: 0, leading: 1.2 };
+  var TT = { role: tr0.id || '', font: 0, size: tr0.size, weight: tr0.weight, track: tr0.track, lead: tr0.leading, features: tr0.features || B.font.features || 'normal' };
+  function roleLabel(r) { return r.name + '  ·  ' + r.size + (r.mobile ? '/' + r.mobile : '') + 'px  ·  ' + (WN[r.weight] ? WN[r.weight] + ' ' : '') + r.weight + '  ·  ' + r.track + '%  ·  ' + r.leading + (r.use ? '  ·  ' + r.use : ''); }
+  ROLES.forEach(function (r) { var o = el('option', null, roleLabel(r)); o.value = r.id; $('ttRole').append(o); });
+  var custom = el('option', null, 'Custom'); custom.value = ''; custom.hidden = true; $('ttRole').append(custom);
+  function weightsFor(f) { return f.main ? WEIGHTS : f.files ? Object.keys(f.files).map(Number).sort(function (a, b) { return a - b; }) : [100, 200, 300, 400, 500, 600, 700, 800, 900]; }
+  var STD_WN = { 100: 'Thin', 200: 'ExtraLight', 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'SemiBold', 700: 'Bold', 800: 'ExtraBold', 900: 'Black' };
+  function wname(w) { var n = FONTS[TT.font].wn[w] || STD_WN[w]; return (n ? n + ' ' : '') + w; }
+  function fillWeights() {
+    var ws = weightsFor(FONTS[TT.font]), box = $('ttWeight'); box.textContent = '';
+    if (ws.indexOf(TT.weight) < 0) TT.weight = ws.reduce(function (a, b) { return Math.abs(b - TT.weight) < Math.abs(a - TT.weight) ? b : a; });
+    ws.forEach(function (w) { var o = el('option', null, wname(w)); o.value = w; box.append(o); });
+    box.value = TT.weight;
+  }
+  function ttCss() {
+    var f = FONTS[TT.font];
+    return 'font-family: ' + f.stack + ';\nfont-size: ' + TT.size + 'px;\nfont-weight: ' + TT.weight + ';\nletter-spacing: ' + (TT.track / 100) + 'em;\nline-height: ' + TT.lead + ';' + (ttFeat() !== 'normal' ? '\nfont-feature-settings: ' + ttFeat() + ';' : '');
+  }
+  function ttFeat() { var f = FONTS[TT.font]; return f.main ? TT.features : f.features || 'normal'; }
+  function fit() { var t = $('ttText'); t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
+  function drawTT() {
+    var f = FONTS[TT.font], t = $('ttText');
+    t.style.fontFamily = f.stack; t.style.fontSize = TT.size + 'px'; t.style.fontWeight = TT.weight;
+    t.style.letterSpacing = (TT.track / 100) + 'em'; t.style.lineHeight = TT.lead; t.style.fontFeatureSettings = ttFeat();
+    $('ttSize').value = TT.size; $('ttTrack').value = TT.track; $('ttLead').value = TT.lead; $('ttRole').value = TT.role; $('ttWeight').value = TT.weight;
+    $('ttSizeO').textContent = TT.size + 'px'; $('ttTrackO').textContent = TT.track + '%'; $('ttLeadO').textContent = (+TT.lead).toFixed(2);
+    $('ttMeta').textContent = f.name + '  ·  ' + wname(TT.weight) + '  ·  ' + TT.size + 'px  ·  tracking ' + TT.track + '%  ·  leading ' + (+TT.lead).toFixed(2);
+    fit();
+  }
+  function ttPreset(id) {
+    var r = role(id); if (!r) return;
+    TT.role = id; TT.size = r.size; TT.track = r.track; TT.lead = r.leading; TT.features = r.features || B.font.features || 'normal'; TT.weight = r.weight;
+    if (!$('ttText').dataset.edited) $('ttText').value = r.sample || B.name;
+    fillWeights(); drawTT();
+  }
+  function ttCustom() { TT.role = ''; drawTT(); }
+  $('ttRole').addEventListener('change', function () { ttPreset(this.value); });
+  $('ttFont').addEventListener('change', function () { TT.font = +this.value; fillWeights(); drawTT(); });
+  $('ttWeight').addEventListener('change', function () { TT.weight = +this.value; ttCustom(); });
+  $('ttSize').addEventListener('input', function () { TT.size = +this.value; ttCustom(); });
+  $('ttTrack').addEventListener('input', function () { TT.track = +this.value; ttCustom(); });
+  $('ttLead').addEventListener('input', function () { TT.lead = +this.value; ttCustom(); });
+  $('ttText').addEventListener('input', function () { this.dataset.edited = '1'; fit(); });
+  window.addEventListener('resize', fit);
+  $('ttActs').append(act('Copy CSS', function () { copyText(ttCss(), 'CSS'); }),
+    act('Use in title generator', function () {
+      if (FONTS[TT.font].main) { T.text = $('ttText').value || T.text; $('tText').value = T.text; T.size = Math.max(12, Math.min(240, TT.size)); T.weight = TT.weight; T.track = TT.track; T.lead = TT.lead; T.role = TT.role; syncCtl(); drawTitle(); }
+      location.hash = '#titles';
+    }));
+  $('ttText').value = tr0.sample || B.name;
   (B.spacing || []).forEach(function (s) { var b = el('button', 'spi'); b.type = 'button'; var bar = el('i'); bar.style.width = s[1] + 'px'; b.append(bar, el('span', null, 'space-' + s[0] + '  ' + s[1] + 'px')); b.addEventListener('click', function () { copyText(s[1] + 'px'); }); $('spacing').append(b); });
   if (!B.spacing || !B.spacing.length) $('spacing').closest('.hsec').hidden = true;
 
@@ -281,6 +334,8 @@
   $('icNote').textContent = 'The logomark on each approved color pair, for profile pictures, favicons, and app icons. PNGs export at ' + icPx + 'px.';
 
   /* ---------- start ---------- */
+  fillWeights(); drawTT();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
   route();
   Promise.all((B.logos || []).map(loadLogo)).then(function (list) {
     LOGOS = list; drawLogos(); drawIcons();
