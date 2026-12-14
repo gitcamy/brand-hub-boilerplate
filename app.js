@@ -139,30 +139,10 @@
   function fmt(h, v) { return copyAs === 'rgb' ? 'rgb(' + rgb(h).join(', ') + ')' : copyAs === 'var' && v ? 'var(' + v + ')' : h; }
   seg('copyAs', 'hex', function (v) { copyAs = v; });
   function tile(box, bg, fg, title, sub, fn) { var b = el('button', 'tile'); b.type = 'button'; b.style.background = bg; b.style.color = fg; b.append(el('b', null, title), el('small', null, sub)); b.addEventListener('click', fn); $(box).append(b); }
-  // Plain images with no text: a square of a palette color, a rectangle of a gradient.
-  // The gradient is drawn on a canvas along the same line CSS uses for linear-gradient(angle), so it matches the tile.
-  var CI = B.colorImage || {}, GI = B.gradientImage || {}, sqPx = CI.size || 2000, gW = GI.width || 3200, gH = GI.height || 1800;
-  function canvasPng(w, h, paint) {
-    return new Promise(function (res, rej) {
-      try { var c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h); c.toBlob(function (b) { b ? res(b) : rej(new Error('png')); }, 'image/png'); } catch (e) { rej(e); }
-    });
-  }
-  function colorPng(hex) { return canvasPng(sqPx, sqPx, function (x, w, h) { x.fillStyle = hex; x.fillRect(0, 0, w, h); }); }
-  function gradPng(g) {
-    return canvasPng(gW, gH, function (x, w, h) {
-      var a = (g.angle == null ? 90 : g.angle) * Math.PI / 180, dx = Math.sin(a), dy = -Math.cos(a), len = Math.abs(w * dx) + Math.abs(h * dy);
-      var gr = x.createLinearGradient(w / 2 - dx * len / 2, h / 2 - dy * len / 2, w / 2 + dx * len / 2, h / 2 + dy * len / 2);
-      gr.addColorStop(0, g.from); gr.addColorStop(1, g.to); x.fillStyle = gr; x.fillRect(0, 0, w, h);
-    });
-  }
   B.palette.forEach(function (p) {
-    var w = el('div', 'pcw'), b = el('button', 'pc'); b.type = 'button'; b.style.background = p.hex; b.style.color = on(p.hex);
+    var b = el('button', 'pc'); b.type = 'button'; b.style.background = p.hex; b.style.color = on(p.hex);
     b.append(el('b', null, p.name), el('small', null, p.role || ''), el('code', null, p.hex));
-    b.addEventListener('click', function () { copyText(fmt(p.hex, p.cssVar)); });
-    var a = el('div', 'acts'), fn = B.slug + '-color-' + slug(p.short || p.name) + '.png';
-    a.append(act('Copy image', function () { copyPng(colorPng(p.hex)); }), act('Download', function () { save(fn, colorPng(p.hex)); }));
-    a.title = sqPx + ' x ' + sqPx + 'px PNG, no text';
-    w.append(b, a); $('pal').append(w);
+    b.addEventListener('click', function () { copyText(fmt(p.hex, p.cssVar)); }); $('pal').append(b);
   });
   $('pal').style.gridTemplateColumns = 'repeat(' + Math.min(B.palette.length, 6) + ',1fr)';
   (B.scales || []).forEach(function (s) {
@@ -174,14 +154,7 @@
     $('scales').append(row);
   });
   (B.pairs || []).forEach(function (p) { tile('combos', p[0], p[1], nm(p[1]) + ' on ' + nm(p[0]), p[1] + ' on ' + p[0] + '  ·  ' + ratio(p[0], p[1]).toFixed(1) + ':1', function () { copyText('color: ' + p[1] + '; background: ' + p[0] + ';', 'CSS for this pair'); }); });
-  (B.gradients || []).forEach(function (g) {
-    var css = 'linear-gradient(' + (g.angle == null ? 90 : g.angle) + 'deg, ' + g.from + ', ' + g.to + ')';
-    tile('grads', css, on(g.to), g.name, g.from + ' to ' + g.to, function () { copyText(css, 'gradient CSS'); });
-    var t = $('grads').lastChild, w = el('div', 'gw'), a = el('div', 'acts'), fn = B.slug + '-gradient-' + slug(g.name) + '.png';
-    a.append(act('Copy image', function () { copyPng(gradPng(g)); }), act('Download', function () { save(fn, gradPng(g)); }));
-    a.title = gW + ' x ' + gH + 'px PNG, no text';
-    t.replaceWith(w); w.append(t, a);
-  });
+  (B.gradients || []).forEach(function (g) { var css = 'linear-gradient(' + (g.angle == null ? 90 : g.angle) + 'deg, ' + g.from + ', ' + g.to + ')'; tile('grads', css, on(g.to), g.name, g.from + ' to ' + g.to, function () { copyText(css, 'gradient CSS'); }); });
   (B.uiColors || []).forEach(function (u) { tile('uicolors', u.hex, on(u.hex), u.name, u.hex, function () { copyText(fmt(u.hex, u.cssVar)); }); });
   [['scales', B.scales], ['combos', B.pairs], ['grads', B.gradients], ['uicolors', B.uiColors]].forEach(function (x) { if (!x[1] || !x[1].length) $(x[0]).closest('.hsec').hidden = true; });
 

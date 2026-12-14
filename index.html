@@ -65,8 +65,6 @@ nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
 .lmeta b{font-weight:600}.lmeta span{display:block;font-size:12.5px;color:var(--muted)}
 .pal{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden}
 @media (max-width:720px){.pal{grid-template-columns:1fr 1fr!important}}
-.pcw{display:flex;flex-direction:column;min-width:0}.pcw .acts{padding:10px 12px;background:var(--card);border-top:1px solid var(--line);flex:1;align-content:flex-start}
-.gw{display:flex;flex-direction:column;gap:8px}
 .pc{border:0;text-align:left;padding:96px 14px 14px;min-height:220px;display:block;border-radius:0}
 .pc b{display:block;font-size:20px;font-weight:600;letter-spacing:-.02em}.pc small{display:block;font-size:12.5px;opacity:.8}.pc code{font:500 13px var(--mono);display:block;margin-top:10px}
 .scwrap{overflow-x:auto}.scales{min-width:620px}
@@ -110,12 +108,12 @@ nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
 </section>
 
 <section id="p-colors" class="panel" hidden>
-  <div class="panel-head"><div><h2>Colors</h2><p class="muted">Click any color to copy it. Use Copy image or Download for a plain PNG with no text.</p></div>
+  <div class="panel-head"><div><h2>Colors</h2><p class="muted">Click any color to copy it.</p></div>
     <div class="chipsel" style="margin:0"><span class="lab">Copy as</span><div class="seg" id="copyAs"><button data-v="hex" aria-pressed="true">HEX</button><button data-v="rgb" aria-pressed="false">RGB</button><button data-v="var" aria-pressed="false">CSS variable</button></div></div></div>
   <div class="pal" id="pal"></div>
   <div class="hsec"><h3>Scales</h3><p>Tints and shades of each brand color.</p><div class="scwrap"><div class="scales" id="scales"></div></div></div>
   <div class="hsec"><h3>Approved combinations</h3><p>Text and background pairs approved for use, with their contrast ratio.</p><div class="tiles" id="combos"></div></div>
-  <div class="hsec"><h3>Gradients</h3><p>Click to copy as CSS, or copy or download the gradient as a PNG rectangle.</p><div class="tiles" id="grads"></div></div>
+  <div class="hsec"><h3>Gradients</h3><p>Click to copy as CSS.</p><div class="tiles" id="grads"></div></div>
   <div class="hsec"><h3>UI colors</h3><p>Extra colors used in the website or product UI. They are not part of the core palette.</p><div class="tiles" id="uicolors"></div></div>
 </section>
 
