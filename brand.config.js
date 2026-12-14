@@ -36,19 +36,19 @@ window.BRAND = {
 
   // Core palette. `short` is used in labels and filenames.
   palette: [
-    { name: 'Pure Black', short: 'Black', role: 'Primary background', hex: '#000000', cssVar: '--black' },
-    { name: 'Pure White', short: 'White', role: 'Primary text', hex: '#FFFFFF', cssVar: '--white' },
-    { name: 'Lime Cream', short: 'Lime', role: 'Primary accent', hex: '#E3F988', cssVar: '--lime' },
-    { name: 'Baby Blue', short: 'Blue', role: 'Secondary accent', hex: '#88B2FD', cssVar: '--baby-blue' },
-    { name: 'Cool Steel', short: 'Steel', role: 'Secondary text', hex: '#8899A6', cssVar: '--cool-steel' },
+    { name: 'Pure Black', short: 'Black', role: 'Primary background', hex: '#000000' },
+    { name: 'Pure White', short: 'White', role: 'Primary text', hex: '#FFFFFF' },
+    { name: 'Lime Cream', short: 'Lime', role: 'Primary accent', hex: '#E3F988' },
+    { name: 'Baby Blue', short: 'Blue', role: 'Secondary accent', hex: '#88B2FD' },
+    { name: 'Cool Steel', short: 'Steel', role: 'Secondary text', hex: '#8899A6' },
   ],
 
-  // Tint and shade scales. Each step is [label, hex, cssVar]. Leave the array empty to hide the section.
+  // Tint and shade scales. Each step is [label, hex]. Leave the array empty to hide the section.
   scales: [
-    { name: 'Lime', steps: [['50', '#FDFFF5', '--lime-50'], ['100', '#FAFEEA', '--lime-100'], ['200', '#F5FDD5', '--lime-200'], ['300', '#F0FCBE', '--lime-300'], ['400', '#E9FAA2', '--lime-400'], ['500', '#E3F988', '--lime-500'], ['600', '#B6C76D', '--lime-600'], ['700', '#889552', '--lime-700'], ['800', '#4F5730', '--lime-800'], ['900', '#292D18', '--lime-900']] },
-    { name: 'Blue', steps: [['50', '#F5F9FF', '--blue-50'], ['100', '#EAF1FF', '--blue-100'], ['200', '#D5E4FE', '--blue-200'], ['300', '#BED5FE', '--blue-300'], ['400', '#A2C3FD', '--blue-400'], ['500', '#88B2FD', '--blue-500'], ['600', '#6D8ECA', '--blue-600'], ['700', '#526B98', '--blue-700'], ['800', '#303E59', '--blue-800'], ['900', '#18202E', '--blue-900']] },
-    { name: 'Steel', steps: [['50', '#F5F7F8', '--steel-50'], ['100', '#EAEDEF', '--steel-100'], ['200', '#D5DBE0', '--steel-200'], ['300', '#BEC7CE', '--steel-300'], ['400', '#A2AFBA', '--steel-400'], ['500', '#8899A6', '--steel-500'], ['600', '#6D7A85', '--steel-600'], ['700', '#525C64', '--steel-700'], ['800', '#30363A', '--steel-800'], ['900', '#181C1E', '--steel-900']] },
-    { name: 'Neutral', steps: [['50', '#FFFFFF', '--neutral-50'], ['100', '#E3E3E3', '--neutral-100'], ['200', '#C6C6C6', '--neutral-200'], ['300', '#AAAAAA', '--neutral-300'], ['400', '#8E8E8E', '--neutral-400'], ['500', '#717171', '--neutral-500'], ['600', '#555555', '--neutral-600'], ['700', '#393939', '--neutral-700'], ['800', '#1C1C1C', '--neutral-800'], ['ink', '#000000', '--ink']] },
+    { name: 'Lime', steps: [['50', '#FDFFF5'], ['100', '#FAFEEA'], ['200', '#F5FDD5'], ['300', '#F0FCBE'], ['400', '#E9FAA2'], ['500', '#E3F988'], ['600', '#B6C76D'], ['700', '#889552'], ['800', '#4F5730'], ['900', '#292D18']] },
+    { name: 'Blue', steps: [['50', '#F5F9FF'], ['100', '#EAF1FF'], ['200', '#D5E4FE'], ['300', '#BED5FE'], ['400', '#A2C3FD'], ['500', '#88B2FD'], ['600', '#6D8ECA'], ['700', '#526B98'], ['800', '#303E59'], ['900', '#18202E']] },
+    { name: 'Steel', steps: [['50', '#F5F7F8'], ['100', '#EAEDEF'], ['200', '#D5DBE0'], ['300', '#BEC7CE'], ['400', '#A2AFBA'], ['500', '#8899A6'], ['600', '#6D7A85'], ['700', '#525C64'], ['800', '#30363A'], ['900', '#181C1E']] },
+    { name: 'Neutral', steps: [['50', '#FFFFFF'], ['100', '#E3E3E3'], ['200', '#C6C6C6'], ['300', '#AAAAAA'], ['400', '#8E8E8E'], ['500', '#717171'], ['600', '#555555'], ['700', '#393939'], ['800', '#1C1C1C'], ['ink', '#000000']] },
   ],
 
   // Approved [background, foreground] pairs. Also used for the icons and avatars.
@@ -64,6 +64,15 @@ window.BRAND = {
     { name: 'Steel to White', from: '#8899A6', to: '#FFFFFF', angle: 90 },
     { name: 'White to Blue', from: '#FFFFFF', to: '#88B2FD', angle: 90 },
     { name: 'Lime to White', from: '#E3F988', to: '#FFFFFF', angle: 90 },
+  ],
+
+  // Sizes offered for the plain color and gradient images on the Colors page (PNG, in pixels).
+  imageSizes: [
+    { name: 'Square', use: 'Instagram and LinkedIn posts', width: 1080, height: 1080 },
+    { name: 'Portrait', use: 'Instagram portrait post', width: 1080, height: 1350 },
+    { name: 'Story', use: 'Instagram and TikTok stories, Reels', width: 1080, height: 1920 },
+    { name: 'Landscape', use: 'YouTube thumbnail, slides', width: 1920, height: 1080 },
+    { name: 'Banner', use: 'X header', width: 1500, height: 500 },
   ],
 
   // Logos. Each file must be a single-color SVG with a viewBox; the hub recolors it.

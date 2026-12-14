@@ -136,26 +136,56 @@
 
   /* ---------- colors ---------- */
   var copyAs = 'hex';
-  function fmt(h, v) { return copyAs === 'rgb' ? 'rgb(' + rgb(h).join(', ') + ')' : copyAs === 'var' && v ? 'var(' + v + ')' : h; }
+  function fmt(h) { return copyAs === 'rgb' ? 'rgb(' + rgb(h).join(', ') + ')' : h; }
   seg('copyAs', 'hex', function (v) { copyAs = v; });
   function tile(box, bg, fg, title, sub, fn) { var b = el('button', 'tile'); b.type = 'button'; b.style.background = bg; b.style.color = fg; b.append(el('b', null, title), el('small', null, sub)); b.addEventListener('click', fn); $(box).append(b); }
   B.palette.forEach(function (p) {
     var b = el('button', 'pc'); b.type = 'button'; b.style.background = p.hex; b.style.color = on(p.hex);
     b.append(el('b', null, p.name), el('small', null, p.role || ''), el('code', null, p.hex));
-    b.addEventListener('click', function () { copyText(fmt(p.hex, p.cssVar)); }); $('pal').append(b);
+    b.addEventListener('click', function () { copyText(fmt(p.hex)); }); $('pal').append(b);
   });
   $('pal').style.gridTemplateColumns = 'repeat(' + Math.min(B.palette.length, 6) + ',1fr)';
   (B.scales || []).forEach(function (s) {
     var row = el('div', 'srow'); row.style.gridTemplateColumns = '72px repeat(' + s.steps.length + ',1fr)'; row.append(el('span', 'nm', s.name));
     s.steps.forEach(function (st) {
-      var b = el('button', 'sc'); b.type = 'button'; b.style.background = st[1]; b.style.color = on(st[1]); b.title = (st[2] || '') + ' ' + st[1];
-      b.append(el('span', null, st[0]), el('span', null, st[1])); b.addEventListener('click', function () { copyText(fmt(st[1], st[2])); }); row.append(b);
+      var b = el('button', 'sc'); b.type = 'button'; b.style.background = st[1]; b.style.color = on(st[1]); b.title = s.name + ' ' + st[0] + ' ' + st[1];
+      b.append(el('span', null, st[0]), el('span', null, st[1])); b.addEventListener('click', function () { copyText(fmt(st[1])); }); row.append(b);
     });
     $('scales').append(row);
   });
   (B.pairs || []).forEach(function (p) { tile('combos', p[0], p[1], nm(p[1]) + ' on ' + nm(p[0]), p[1] + ' on ' + p[0] + '  ·  ' + ratio(p[0], p[1]).toFixed(1) + ':1', function () { copyText('color: ' + p[1] + '; background: ' + p[0] + ';', 'CSS for this pair'); }); });
-  (B.gradients || []).forEach(function (g) { var css = 'linear-gradient(' + (g.angle == null ? 90 : g.angle) + 'deg, ' + g.from + ', ' + g.to + ')'; tile('grads', css, on(g.to), g.name, g.from + ' to ' + g.to, function () { copyText(css, 'gradient CSS'); }); });
-  [['scales', B.scales], ['combos', B.pairs], ['grads', B.gradients]].forEach(function (x) { if (!x[1] || !x[1].length) $(x[0]).closest('.hsec').hidden = true; });
+  // Colors + Gradients: plain images with no text, in a chosen social size. Each palette color, then each gradient.
+  // Gradients are drawn on a canvas along the same line CSS uses for linear-gradient(angle), so the PNG matches the preview.
+  var SIZES = B.imageSizes || [{ name: 'Square', width: 1080, height: 1080 }], cgSize = SIZES[0];
+  var CG = B.palette.map(function (p) { return { name: p.name, sub: p.hex, file: 'color-' + slug(p.short || p.name), css: p.hex, from: p.hex, to: p.hex, angle: 90 }; })
+    .concat((B.gradients || []).map(function (g) { var a = g.angle == null ? 90 : g.angle; return { name: g.name, sub: g.from + ' to ' + g.to, file: 'gradient-' + slug(g.name), css: 'linear-gradient(' + a + 'deg, ' + g.from + ', ' + g.to + ')', from: g.from, to: g.to, angle: a }; }));
+  function cgPng(c) {
+    var w = cgSize.width, h = cgSize.height;
+    return new Promise(function (res, rej) {
+      try {
+        var cv = document.createElement('canvas'); cv.width = w; cv.height = h; var x = cv.getContext('2d');
+        var a = c.angle * Math.PI / 180, dx = Math.sin(a), dy = -Math.cos(a), len = Math.abs(w * dx) + Math.abs(h * dy);
+        var gr = x.createLinearGradient(w / 2 - dx * len / 2, h / 2 - dy * len / 2, w / 2 + dx * len / 2, h / 2 + dy * len / 2);
+        gr.addColorStop(0, c.from); gr.addColorStop(1, c.to); x.fillStyle = gr; x.fillRect(0, 0, w, h);
+        cv.toBlob(function (b) { b ? res(b) : rej(new Error('png')); }, 'image/png');
+      } catch (e) { rej(e); }
+    });
+  }
+  function drawCg() {
+    var g = $('grads'); g.textContent = '';
+    CG.forEach(function (c) {
+      var card = el('div', 'cg'), pv = el('i'), cap = el('small'), a = el('div', 'acts'), fn = B.slug + '-' + c.file + '-' + slug(cgSize.name) + '.png';
+      pv.style.background = c.css; pv.style.aspectRatio = cgSize.width + ' / ' + cgSize.height;
+      cap.append(el('b', null, c.name), document.createTextNode(c.sub));
+      a.append(act('Copy PNG', function () { copyPng(cgPng(c)); }), act('Download PNG', function () { save(fn, cgPng(c)); }));
+      card.append(pv, cap, a); g.append(card);
+    });
+    $('cgNote').textContent = 'Plain images with no text. PNGs export at ' + cgSize.width + ' x ' + cgSize.height + 'px' + (cgSize.use ? ' (' + cgSize.use + ')' : '') + '.';
+  }
+  SIZES.forEach(function (s, i) { segBtn('cgSize', i, s.name); });
+  seg('cgSize', 0, function (v) { cgSize = SIZES[+v]; drawCg(); });
+  drawCg();
+  [['scales', B.scales], ['combos', B.pairs]].forEach(function (x) { if (!x[1] || !x[1].length) $(x[0]).closest('.hsec').hidden = true; });
 
   /* ---------- type ---------- */
   var ROLES = B.typeRoles || [];

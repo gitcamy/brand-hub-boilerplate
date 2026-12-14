@@ -94,6 +94,11 @@ nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
 .stage{border:1px solid var(--line);border-radius:10px;min-height:300px;display:flex;align-items:center;justify-content:center;padding:20px;background:repeating-conic-gradient(#1a1a1a 0 25%,#0c0c0c 0 50%) 0 0/20px 20px;overflow:hidden}
 .stage svg{max-width:100%;height:auto;display:block}
 .igrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.hsec .panel-head h3{font-size:19px;margin-bottom:4px}.hsec .panel-head p{font-size:13.5px}
+.cggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;align-items:start}
+.cg{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--card);display:grid;gap:10px}
+.cg i{display:block;width:100%;border-radius:4px;box-shadow:inset 0 0 0 1px var(--line)}
+.cg small{color:var(--muted);font-size:12.5px}.cg small b{display:block;color:var(--ink);font-size:14px;font-weight:600}
 .ic{border:1px solid var(--line);border-radius:10px;padding:18px 14px;background:var(--card);display:grid;gap:10px;justify-items:center;text-align:center}
 .ic svg{width:96px;height:96px}.ic small{color:var(--muted);font-size:12.5px}.ic .acts{justify-content:center}
 </style>
@@ -109,11 +114,13 @@ nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
 
 <section id="p-colors" class="panel" hidden>
   <div class="panel-head"><div><h2>Colors</h2><p class="muted">Click any color to copy it.</p></div>
-    <div class="chipsel" style="margin:0"><span class="lab">Copy as</span><div class="seg" id="copyAs"><button data-v="hex" aria-pressed="true">HEX</button><button data-v="rgb" aria-pressed="false">RGB</button><button data-v="var" aria-pressed="false">CSS variable</button></div></div></div>
+    <div class="chipsel" style="margin:0"><span class="lab">Copy as</span><div class="seg" id="copyAs"><button data-v="hex" aria-pressed="true">HEX</button><button data-v="rgb" aria-pressed="false">RGB</button></div></div></div>
   <div class="pal" id="pal"></div>
   <div class="hsec"><h3>Scales</h3><p>Tints and shades of each brand color.</p><div class="scwrap"><div class="scales" id="scales"></div></div></div>
   <div class="hsec"><h3>Approved combinations</h3><p>Text and background pairs approved for use, with their contrast ratio.</p><div class="tiles" id="combos"></div></div>
-  <div class="hsec"><h3>Gradients</h3><p>Click to copy as CSS.</p><div class="tiles" id="grads"></div></div>
+  <div class="hsec"><div class="panel-head"><div><h3>Colors + Gradients</h3><p class="muted" id="cgNote"></p></div>
+    <div class="chipsel" style="margin:0"><span class="lab">Size</span><div class="seg" id="cgSize"></div></div></div>
+    <div class="cggrid" id="grads"></div></div>
 </section>
 
 <section id="p-type" class="panel" hidden>
