@@ -18,25 +18,46 @@ Icons, Avatars, and Assets only show when the config has something for them.
 | Assets | The brand's own files (stock photos, illustrations) to copy or download, with an optional category filter. |
 | DESIGN.md | The technical specs (CSS variables, scales, UI colors, contrast, type styles as CSS, spacing, logo files) as one Markdown file to copy or download, for developers, agencies, and AI coding tools. |
 
-## Run it
+## Set it up for your brand
 
-The hub loads the logo and font files with `fetch`, so open it through a local server, not by double-clicking `index.html`.
+You need [Claude Code](https://claude.com/claude-code) and your brand guide as a PDF. A Figma link to the brand file helps too.
 
-```sh
-python3 -m http.server 8000
-# then open http://localhost:8000
-```
+1. **Get a copy.** On GitHub, click "Use this template" to make your own repo, then clone it. Or clone this one directly:
+   ```sh
+   git clone https://github.com/gitcamy/brand-hub-boilerplate.git my-brand-hub
+   cd my-brand-hub
+   ```
+2. **Add your brand guide.** Put the PDF in `brand-guide/`. Add logo SVGs or font files there too if you have them. The folder is gitignored, so the guide stays private.
+3. **Run the setup.** Open the folder in Claude Code and run:
+   ```
+   /setup-brand
+   ```
+   Add your Figma link to get clean logo SVGs and exact values: `/setup-brand https://www.figma.com/design/...`. Claude reads the guide and fills in the colors, type styles, logos, and fonts, then tells you what it took from where and what is missing. The steps it follows are in [SETUP.md](SETUP.md), so any AI coding tool can run them.
+4. **See it applied.** Start a local server and open the hub:
+   ```sh
+   python3 -m http.server 8000
+   ```
+   Then go to http://localhost:8000. Check each page against your guide, and ask Claude to fix anything that is off.
+5. **Share it.** Commit, then deploy the folder as a static site (Vercel, Netlify, or GitHub Pages). There is nothing to build.
 
-To put it online, deploy the folder as a static site (Vercel, Netlify, or GitHub Pages). There is nothing to build.
+Notes:
 
-## Set it up for a new brand
+- Reading a PDF uses macOS's built-in PDF support (the scripts in `tools/`). On other systems, install poppler first.
+- Fonts on Google Fonts are downloaded for you. For a commercial font, add the licensed files to `brand-guide/`.
+- Pages with nothing to show (Icons, Avatars, Assets) hide themselves, so a guide without icons or photography still gives a complete hub.
+- If your repo is public, keep licensed stock photos out of it.
 
-1. Create a new repo from this one (it is a template repo: "Use this template" on GitHub).
-2. Edit `brand.config.js`. It is the only code file you need to touch. It holds the brand name, the hub's own colors, the palette, scales, pairs, gradients, type roles, and the DESIGN.md-only values (CSS variable names, UI colors, spacing).
-3. Replace the files in `logos/` and list them under `logos` in the config.
-4. Put the brand's single-color SVG icons in `icons/` and list them under `iconSet.items` in the config.
-5. Put the brand's stock photos or illustrations in `assets/` and list them under `assets.items` in the config.
-6. Replace the files in `fonts/` and list them under `font.files` in the config, one file per weight.
+## Set it up by hand
+
+Everything brand-specific lives in `brand.config.js` and four folders.
+
+1. Edit `brand.config.js`. It is the only code file you need to touch. It holds the brand name, the hub's own colors, the palette, scales, pairs, gradients, type roles, and the DESIGN.md-only values (CSS variable names, UI colors, spacing).
+2. Replace the files in `logos/` and list them under `logos` in the config.
+3. Put the brand's single-color SVG icons in `icons/` and list them under `iconSet.items`.
+4. Put the brand's photos or illustrations in `assets/` and list them under `assets.items`.
+5. Replace the files in `fonts/` and list them under `font.files`, one file per weight.
+
+The hub loads logos and fonts with `fetch`, so open it through a local server (`python3 -m http.server 8000`), not by double-clicking `index.html`.
 
 ### Logo files
 
@@ -59,6 +80,10 @@ logos/             single-color SVGs
 icons/             single-color SVG icons for the Icons tab
 assets/            stock photos or illustrations for the Assets tab
 fonts/             one .woff2 per weight, plus the font license
+brand-guide/       your brand guide PDF for /setup-brand (gitignored)
+SETUP.md           the setup steps /setup-brand follows
+tools/             scripts that turn PDF pages into images
+.claude/commands/  the /setup-brand command
 ```
 
 ## Notes

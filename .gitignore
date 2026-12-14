@@ -1,2 +1,5 @@
 .DS_Store
 node_modules/
+.brand-setup/
+brand-guide/*
+!brand-guide/README.md
