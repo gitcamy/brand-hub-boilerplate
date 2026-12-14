@@ -8,12 +8,16 @@
   var root = document.documentElement.style;
   root.setProperty('--paper', B.ui.background); root.setProperty('--card', B.ui.surface); root.setProperty('--ink', B.ui.text);
   root.setProperty('--muted', B.ui.muted); root.setProperty('--accent', B.ui.accent); root.setProperty('--on-accent', B.ui.onAccent);
-  root.setProperty('--brand-font', '"' + B.font.family + '", ' + B.font.fallback);
-  root.setProperty('--brand-features', B.font.features || 'normal');
+  // Every brand font is loaded here: the main font, then additionalFonts. ui.font (a family name) sets the hub's own text font.
+  var ALLFONTS = [{ family: B.font.family, fallback: B.font.fallback, files: B.font.files, weightNames: B.font.weightNames, features: B.font.features, metrics: B.font.metrics, main: true }].concat(B.additionalFonts || []);
+  function fontByFamily(name) { return ALLFONTS.filter(function (f) { return f.family === name; })[0]; }
+  var uiF = fontByFamily(B.ui.font) || ALLFONTS[0];
+  root.setProperty('--brand-font', '"' + uiF.family + '", ' + (uiF.fallback || 'sans-serif'));
+  root.setProperty('--brand-features', uiF.features || 'normal');
   var WEIGHTS = Object.keys(B.font.files).map(Number).sort(function (a, b) { return a - b; });
   var WN = B.font.weightNames || {};
   var faces = el('style');
-  faces.textContent = WEIGHTS.map(function (w) { return '@font-face{font-family:"' + B.font.family + '";font-weight:' + w + ';font-style:normal;font-display:swap;src:url(' + B.font.files[w] + ')}'; }).join('\n');
+  faces.textContent = ALLFONTS.map(function (f) { return Object.keys(f.files || {}).map(function (w) { return '@font-face{font-family:"' + f.family + '";font-weight:' + w + ';font-style:normal;font-display:swap;src:url(' + f.files[w] + ')}'; }).join('\n'); }).join('\n');
   document.head.append(faces);
   document.title = B.name + ' brand hub';
   $('brandName').textContent = B.name + ' brand hub';
@@ -200,18 +204,16 @@
   if (ROLES[0]) $('spec').style.fontFeatureSettings = ROLES[0].features || 'normal';
   /* type tester: free text, a type role preset, and font, weight, size, tracking, leading controls */
   // Brand fonts: the main font, then any additionalFonts (loaded here). The Font field only shows when there is more than one.
-  var FONTS = [{ name: B.font.family, fallback: B.font.fallback, stack: '"' + B.font.family + '", ' + B.font.fallback, main: true, files: B.font.files, wn: WN, features: B.font.features, metrics: B.font.metrics }]
-    .concat((B.additionalFonts || []).map(function (f) { return { name: f.family, fallback: f.fallback || 'sans-serif', stack: '"' + f.family + '", ' + (f.fallback || 'sans-serif'), files: f.files || {}, wn: f.weightNames || {}, features: f.features, metrics: f.metrics }; }));
-  FONTS.forEach(function (f, i) {
-    if (!f.main) { var st = el('style'); st.textContent = Object.keys(f.files).map(function (w) { return '@font-face{font-family:"' + f.name + '";font-weight:' + w + ';font-style:normal;font-display:swap;src:url(' + f.files[w] + ')}'; }).join('\n'); document.head.append(st); }
-    var o = el('option', null, f.name); o.value = i; $('ttFont').append(o);
-  });
+  var FONTS = ALLFONTS.map(function (f) { var fb = f.fallback || 'sans-serif'; return { name: f.family, fallback: fb, stack: '"' + f.family + '", ' + fb, main: !!f.main, files: f.files || {}, wn: f.weightNames || {}, features: f.features, metrics: f.metrics }; });
+  FONTS.forEach(function (f, i) { var o = el('option', null, f.name); o.value = i; $('ttFont').append(o); });
+  // A type role can name its font with `font` (a family name); otherwise it uses the main font.
+  function roleFont(r) { var i = -1; FONTS.forEach(function (f, k) { if (r && r.font && f.name === r.font) i = k; }); return i < 0 ? 0 : i; }
   if (FONTS.length < 2) $('ttFont').closest('.tf').hidden = true;
   var tr0 = ROLES[0] || { size: 48, weight: WEIGHTS[0], track: 0, leading: 1.2 };
-  var TT = { color: B.ui.text, role: tr0.id || '', font: 0, size: tr0.size, weight: tr0.weight, track: tr0.track, lead: tr0.leading, features: tr0.features || B.font.features || 'normal' };
-  function roleLabel(r) { return r.name + '  ·  ' + r.size + (r.mobile ? '/' + r.mobile : '') + 'px  ·  ' + (WN[r.weight] ? WN[r.weight] + ' ' : '') + r.weight + '  ·  ' + r.track + '%  ·  ' + r.leading + (r.use ? '  ·  ' + r.use : ''); }
+  var TT = { color: B.ui.text, role: tr0.id || '', font: roleFont(tr0), size: tr0.size, weight: tr0.weight, track: tr0.track, lead: tr0.leading, features: tr0.features || B.font.features || 'normal' };
+  function roleLabel(r) { var f = FONTS[roleFont(r)], n = f.wn[r.weight]; return r.name + '  ·  ' + (FONTS.length > 1 ? f.name + '  ·  ' : '') + r.size + (r.mobile ? '/' + r.mobile : '') + 'px  ·  ' + (n ? n + ' ' : '') + r.weight + '  ·  ' + r.track + '%  ·  ' + r.leading + (r.use ? '  ·  ' + r.use : ''); }
   ROLES.forEach(function (r) { var o = el('option', null, roleLabel(r)); o.value = r.id; $('ttRole').append(o); });
-  function weightsFor(f) { return f.main ? WEIGHTS : Object.keys(f.files).map(Number).sort(function (a, b) { return a - b; }); }
+  function weightsFor(f) { return Object.keys(f.files).map(Number).sort(function (a, b) { return a - b; }); }
   function wname(w) { var n = FONTS[TT.font].wn[w]; return (n ? n + ' ' : '') + w; }
   function fillWeights() {
     var ws = weightsFor(FONTS[TT.font]), box = $('ttWeight'); box.textContent = '';
@@ -219,7 +221,7 @@
     ws.forEach(function (w) { var o = el('option', null, wname(w)); o.value = w; box.append(o); });
     box.value = TT.weight;
   }
-  function ttFeat() { var f = FONTS[TT.font]; return f.main ? TT.features : f.features || 'normal'; }
+  function ttFeat() { return TT.font === roleFont(role(TT.role)) ? TT.features : FONTS[TT.font].features || 'normal'; }
   // Grows the text box to fit its text. Skipped while the Typography tab is hidden (it would measure 0);
   // it runs again when the tab opens and whenever the box changes width.
   function fit() { var t = $('ttText'); if (!t.offsetParent) return; t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
@@ -235,7 +237,8 @@
   }
   function ttPreset(id) {
     var r = role(id); if (!r) return;
-    TT.role = id; TT.size = r.size; TT.track = r.track; TT.lead = r.leading; TT.features = r.features || B.font.features || 'normal'; TT.weight = r.weight;
+    TT.role = id; TT.font = roleFont(r); TT.size = r.size; TT.track = r.track; TT.lead = r.leading; TT.features = r.features || FONTS[TT.font].features || 'normal'; TT.weight = r.weight;
+    $('ttFont').value = TT.font;
     if (!$('ttText').dataset.edited) $('ttText').value = r.sample || B.name;
     fillWeights(); drawTT();
   }
@@ -374,15 +377,19 @@
       '- Use only the colors listed here. Use palette colors first; scale steps and UI colors are for interface states and detail.',
       '- Set text only in an approved color pair, and check the contrast column before using a pair for small text.',
       '- Set type with the type styles below. Tracking and leading belong to each style; do not change them.',
-      '- Use spacing values from the spacing scale for padding, margins, and gaps.',
-      '- Do not redraw, recolor in multiple colors, stretch, or add effects to the logos.', '');
+      '- Do not redraw, recolor in multiple colors, stretch, or add effects to the logos.');
+    if (sp.length) L.push('- Use spacing values from the spacing scale for padding, margins, and gaps.');
+    L.push('');
     var vars = [];
     pal.forEach(function (p) { if (p.cssVar) vars.push('  ' + p.cssVar + ': ' + p.hex + ';'); });
     sc.forEach(function (s) { s.steps.forEach(function (st) { if (st[2]) vars.push('  ' + st[2] + ': ' + st[1] + ';'); }); });
     ui.forEach(function (u) { if (u.cssVar) vars.push('  ' + u.cssVar + ': ' + u.hex + ';'); });
     (B.gradients || []).forEach(function (g) { vars.push('  --gradient-' + slug(g.name) + ': linear-gradient(' + (g.angle == null ? 90 : g.angle) + 'deg, ' + g.from + ', ' + g.to + ');'); });
     vars.push('  --font-brand: ' + ff(B.font) + ';');
+    (B.additionalFonts || []).forEach(function (f) { vars.push('  --font-' + slug(f.family) + ': ' + ff({ family: f.family, fallback: f.fallback || 'sans-serif' }) + ';'); });
     sp.forEach(function (s) { vars.push('  --space-' + s[0] + ': ' + s[1] + 'px;'); });
+    // One declaration per variable name: the first one wins (a palette color over a scale step of the same name).
+    var seen = {}; vars = vars.filter(function (d) { var k = d.trim().split(':')[0]; if (seen[k]) return false; seen[k] = 1; return true; });
     L.push('## CSS variables', '', 'Paste into the global stylesheet.', '', '```css', ':root {'); L.push.apply(L, vars); L.push('}', '```', '');
     L.push('## Colors', '', '### Palette', '');
     table(['Name', 'Role', 'HEX', 'RGB', 'CSS variable'], pal.map(function (p) { return [p.name, p.role || '', '`' + p.hex + '`', '`' + rgbS(p.hex) + '`', v(p.cssVar)]; }));
@@ -403,10 +410,13 @@
     L.push('');
     if (ROLES.length) {
       L.push('### Type styles', '', 'Sizes are web defaults (desktop / mobile). Decks and social scale the size, but weight, tracking, and leading stay the same.', '');
-      table(['Style', 'Use', 'Size', 'Weight', 'Tracking', 'Leading'], ROLES.map(function (r) { return [r.name, r.use || '', r.size + 'px' + (r.mobile ? ' / ' + r.mobile + 'px' : ''), (WN[r.weight] ? WN[r.weight] + ' ' : '') + r.weight, r.track + '% (`' + (r.track / 100) + 'em`)', String(r.leading)]; }));
+      var multi = (B.additionalFonts || []).length > 0;
+      function rFam(r) { return r.font && r.font !== B.font.family ? r.font : B.font.family; }
+      function rVar(r) { return rFam(r) === B.font.family ? 'var(--font-brand)' : 'var(--font-' + slug(rFam(r)) + ')'; }
+      table(['Style', 'Use'].concat(multi ? ['Font'] : []).concat(['Size', 'Weight', 'Tracking', 'Leading']), ROLES.map(function (r) { return [r.name, r.use || ''].concat(multi ? [rFam(r)] : []).concat([r.size + 'px' + (r.mobile ? ' / ' + r.mobile + 'px' : ''), (function (n) { return (n ? n + ' ' : '') + r.weight; })(((fontByFamily(rFam(r)) || {}).weightNames || {})[r.weight]), r.track + '% (`' + (r.track / 100) + 'em`)', String(r.leading)]); }));
       L.push('```css');
       ROLES.forEach(function (r) {
-        L.push('.type-' + (r.id || slug(r.name)) + ' {', '  font-family: var(--font-brand);', '  font-size: ' + r.size + 'px;', '  font-weight: ' + r.weight + ';', '  letter-spacing: ' + (r.track / 100) + 'em;', '  line-height: ' + r.leading + ';');
+        L.push('.type-' + (r.id || slug(r.name)) + ' {', '  font-family: ' + rVar(r) + ';', '  font-size: ' + r.size + 'px;', '  font-weight: ' + r.weight + ';', '  letter-spacing: ' + (r.track / 100) + 'em;', '  line-height: ' + r.leading + ';');
         if (r.features) L.push('  font-feature-settings: ' + r.features + ';');
         L.push('}');
         if (r.mobile) L.push('@media (max-width: 640px) { .type-' + (r.id || slug(r.name)) + ' { font-size: ' + r.mobile + 'px; } }');
