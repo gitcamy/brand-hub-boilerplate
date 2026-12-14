@@ -101,7 +101,7 @@ window.BRAND = {
   ],
 
   // More brand fonts, if the brand has them (a sans for body text, say). Type roles pick one with `font`, and
-  // the type tester shows a Font picker. Same shape as font: { family, fallback, files: { weight: url }, weightNames, features, metrics }.
+  // the type tester shows a Font picker and the Typography page shows each font. Optional glyphs sets its sample characters. Same shape as font: { family, fallback, files: { weight: url }, weightNames, features, metrics }.
   // A variable font is one file: list it under every weight it covers.
   additionalFonts: [],
 
