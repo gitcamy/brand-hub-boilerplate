@@ -201,6 +201,8 @@
   var ROLES = B.typeRoles || [];
   function role(id) { return ROLES.filter(function (x) { return x.id === id; })[0]; }
   $('spec').textContent = B.font.family; $('glyphs').textContent = B.font.glyphs || '';
+  // The specimen is always in the main font, even when ui.font sets the hub's text to another family.
+  $('spec').style.fontFamily = $('glyphs').style.fontFamily = '"' + B.font.family + '", ' + B.font.fallback;
   if (ROLES[0]) $('spec').style.fontFeatureSettings = ROLES[0].features || 'normal';
   /* type tester: free text, a type role preset, and font, weight, size, tracking, leading controls */
   // Brand fonts: the main font, then any additionalFonts (loaded here). The Font field only shows when there is more than one.
