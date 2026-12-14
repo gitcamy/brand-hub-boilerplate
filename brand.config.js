@@ -102,7 +102,14 @@ window.BRAND = {
   // the type tester shows a Font picker. Same shape as font: { family, fallback, files: { weight: url }, weightNames, features }.
   additionalFonts: [],
 
-  // The Assets tab: the brand's own files, such as stock photos, illustrations, or icons. Put them in assets/.
+  // The icon set on the Icons tab: single-color SVG icons with a viewBox, recolored in any palette color like the logos.
+  // Put them in icons/. Each item is { file, name }. Leave items empty to hide the section.
+  iconSet: {
+    pngSize: 1024,
+    items: [],
+  },
+
+  // The Assets tab: the brand's own files, such as stock photos, or illustrations. Put them in assets/.
   // title names the tab's heading. Each item is { file, name, category, credit }; only file is required.
   // With more than one category, the tab shows a filter. JPG, PNG, WebP, and SVG all work.
   assets: {

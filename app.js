@@ -111,10 +111,10 @@
       svg.querySelectorAll('[style]').forEach(function (n) { n.style.removeProperty('fill'); });
       var ser = new XMLSerializer(), inner = '';
       svg.childNodes.forEach(function (n) { inner += ser.serializeToString(n); });
-      return { id: L.id, n: L.name, d: L.description || '', vb: vb, inner: inner.replace(/ xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, ''), pngScale: L.pngScale || 1, grid: L.pixelGrid || 0 };
+      return { id: L.id, n: L.name, d: L.description || '', sr: svg.getAttribute('shape-rendering') || '', vb: vb, inner: inner.replace(/ xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, ''), pngScale: L.pngScale || 1, grid: L.pixelGrid || 0 };
     });
   }
-  function logoSvg(L, c) { return '<svg xmlns="http://www.w3.org/2000/svg" width="' + L.vb[2] + '" height="' + L.vb[3] + '" viewBox="' + L.vb.join(' ') + '" fill="' + c + '">' + L.inner + '</svg>'; }
+  function logoSvg(L, c) { return '<svg xmlns="http://www.w3.org/2000/svg" width="' + L.vb[2] + '" height="' + L.vb[3] + '" viewBox="' + L.vb.join(' ') + '" fill="' + c + '"' + (L.sr ? ' shape-rendering="' + L.sr + '"' : '') + '>' + L.inner + '</svg>'; }
   function lsize(L) { var pw = logoPx * L.pngScale; if (L.grid) pw = Math.round(pw / L.grid) * L.grid; pw = Math.round(pw); return [pw, Math.round(pw * L.vb[3] / L.vb[2])]; }
   function lname(L, c, ext) { return B.slug + '-' + L.id + '-' + slug(nm(c)) + '.' + ext; }
   function drawLogos() {
@@ -331,6 +331,26 @@
     });
   }
   seg('icShape', shape, function (v) { shape = v; drawIcons(); });
+
+  /* icon set: single-color SVG icons from the config, recolored like the logos */
+  var ISET = [], isColor = B.defaultIconColor || B.defaultLogoColor || HEXES[0], isPx = (B.iconSet && B.iconSet.pngSize) || 1024;
+  function drawIconSet() {
+    var g = $('isGrid'); g.textContent = '';
+    ISET.forEach(function (I) {
+      var card = el('div', 'is'), pv = el('div', 'ip'), meta = el('div', 'im'), a = el('div', 'acts');
+      pv.style.background = ratio(isColor, B.ui.background) < 2.5 ? on(isColor) : B.ui.background; pv.innerHTML = logoSvg(I, isColor);
+      var k = isPx / Math.max(I.vb[2], I.vb[3]), w = Math.round(I.vb[2] * k), h = Math.round(I.vb[3] * k), fn = B.slug + '-icon-' + I.id + '-' + slug(nm(isColor));
+      a.append(act('Copy SVG', function () { copyText(logoSvg(I, isColor), I.n + ' SVG'); }), act('Copy PNG', function () { copyPng(svgToPng(logoSvg(I, isColor), w, h)); }),
+        act('Download SVG', function () { save(fn + '.svg', logoSvg(I, isColor)); }), act('Download PNG', function () { save(fn + '.png', svgToPng(logoSvg(I, isColor), w, h)); }));
+      meta.append(el('b', null, I.n), a); card.append(pv, meta); g.append(card);
+    });
+  }
+  swatches($('isColors'), HEXES, isColor, function (h) { isColor = h; drawIconSet(); });
+  $('isNote').textContent = 'Pick a color, then copy or download.';
+  var IS_ITEMS = (B.iconSet && B.iconSet.items) || [];
+  if (!IS_ITEMS.length) $('isSec').hidden = true;
+  else Promise.all(IS_ITEMS.map(function (it) { return loadLogo({ id: slug(it.name || it.file.split('/').pop().replace(/\.svg$/i, '')), name: it.name || it.file, file: it.file }); }))
+    .then(function (list) { ISET = list; drawIconSet(); }, function (e) { $('isGrid').textContent = 'Could not load an icon (' + (e && e.message) + ').'; });
   $('icNote').textContent = 'The logomark on each approved color pair, for profile pictures, favicons, and app icons. PNGs export at ' + icPx + 'px.';
 
   /* ---------- assets: the brand's own files (stock photos, illustrations, icons), listed in the config ---------- */

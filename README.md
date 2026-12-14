@@ -12,8 +12,8 @@ The repo ships set up for Megamind Labs as the example.
 | Colors | Palette, scales, approved pairs with contrast ratios, and plain color and gradient images (PNG in social sizes, set by `imageSizes` in the config). Click to copy as HEX or RGB. |
 | Typography | Type specimen and a type tester (type any text, start from a type role, change weight, size, and color (and font, if the brand has more than one), then copy as PNG or SVG or download it; tracking and leading come from the role). |
 | Title generator | Set text in the brand font, then export as PNG (1x to 8x) or SVG. |
-| Icons | The logomark on each approved color pair as a circle, rounded square, or square. |
-| Assets | The brand's own files (stock photos, illustrations, icons) to copy or download, with an optional category filter. |
+| Icons | The brand's icon set in any palette color (copy or download as SVG or PNG), and the logomark on each approved color pair as an avatar: circle, rounded square, or square. |
+| Assets | The brand's own files (stock photos, illustrations) to copy or download, with an optional category filter. |
 | DESIGN.md | The technical specs (CSS variables, scales, UI colors, contrast, type styles as CSS, spacing, logo files) as one Markdown file to copy or download, for developers, agencies, and AI coding tools. |
 
 ## Run it
@@ -32,8 +32,9 @@ To put it online, deploy the folder as a static site (Vercel, Netlify, or GitHub
 1. Create a new repo from this one (it is a template repo: "Use this template" on GitHub).
 2. Edit `brand.config.js`. It is the only code file you need to touch. It holds the brand name, the hub's own colors, the palette, scales, pairs, gradients, type roles, title generator defaults, and the DESIGN.md-only values (CSS variable names, UI colors, spacing).
 3. Replace the files in `logos/` and list them under `logos` in the config.
-4. Put the brand's stock photos, illustrations, or icons in `assets/` and list them under `assets.items` in the config.
-5. Replace the files in `fonts/` and list them under `font.files` in the config, one file per weight.
+4. Put the brand's single-color SVG icons in `icons/` and list them under `iconSet.items` in the config.
+5. Put the brand's stock photos or illustrations in `assets/` and list them under `assets.items` in the config.
+6. Replace the files in `fonts/` and list them under `font.files` in the config, one file per weight.
 
 ### Logo files
 
@@ -53,7 +54,8 @@ index.html         page shell and styles
 app.js             all behavior, driven by the config
 brand.config.js    everything brand-specific
 logos/             single-color SVGs
-assets/            stock photos, illustrations, or icons for the Assets tab
+icons/             single-color SVG icons for the Icons tab
+assets/            stock photos or illustrations for the Assets tab
 fonts/             one .woff2 per weight, plus the font license
 ```
 

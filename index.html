@@ -98,6 +98,11 @@ nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
 .ctl .chipsel{margin:0}
 .stage{border:1px solid var(--line);border-radius:10px;min-height:300px;display:flex;align-items:center;justify-content:center;padding:20px;background:repeating-conic-gradient(#1a1a1a 0 25%,#0c0c0c 0 50%) 0 0/20px 20px;overflow:hidden}
 .stage svg{max-width:100%;height:auto;display:block}
+.isgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.is{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);display:grid}
+.is .ip{display:flex;align-items:center;justify-content:center;aspect-ratio:1;padding:28%}
+.is .ip svg{width:100%;height:100%}
+.is .im{padding:10px 12px;display:grid;gap:8px;border-top:1px solid var(--line)}.is b{font-size:13.5px;font-weight:600}
 .igrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
 .hsec .panel-head h3{font-size:19px;margin-bottom:4px}.hsec .panel-head p{font-size:13.5px}
 .cggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;align-items:start}
@@ -183,9 +188,13 @@ nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
 </section>
 
 <section id="p-icons" class="panel" hidden>
-  <div class="panel-head"><div><h2>Icons and avatars</h2><p class="muted" id="icNote"></p></div>
+  <div class="panel-head"><div><h2>Icons</h2></div></div>
+  <div class="hsec" id="isSec" style="margin-top:0"><div class="panel-head"><div><h3>Icon set</h3><p class="muted" id="isNote"></p></div>
+    <div class="chipsel" id="isColors" style="margin:0"><span class="lab">Color</span></div></div>
+    <div class="isgrid" id="isGrid"></div></div>
+  <div class="hsec"><div class="panel-head"><div><h3>Avatars</h3><p class="muted" id="icNote"></p></div>
     <div class="chipsel" style="margin:0"><span class="lab">Shape</span><div class="seg" id="icShape"><button data-v="circle" aria-pressed="true">Circle</button><button data-v="rounded" aria-pressed="false">Rounded</button><button data-v="square" aria-pressed="false">Square</button></div></div></div>
-  <div class="igrid" id="icGrid"></div>
+  <div class="igrid" id="icGrid"></div></div>
 </section>
 
 <section id="p-assets" class="panel" hidden>
