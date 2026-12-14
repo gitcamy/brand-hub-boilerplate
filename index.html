@@ -74,7 +74,7 @@ nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
 .tile{border:1px solid var(--line);border-radius:10px;padding:14px;min-height:96px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:10px}
 .tile b{font-size:22px;font-weight:600;letter-spacing:-.02em}.tile small{font:500 11.5px var(--mono)}
-.spec{font-size:clamp(44px,10vw,120px);font-weight:600;letter-spacing:-.05em;line-height:.95;margin:0 0 10px;}
+.spec{font-size:clamp(32px,6vw,64px);font-weight:600;letter-spacing:-.05em;line-height:.95;margin:0 0 10px;}
 .glyphs{font-size:22px;line-height:1.4;color:var(--muted);max-width:60ch;margin:0;overflow-wrap:anywhere}
 .tt{display:grid;gap:18px}
 .ttc{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px 16px;align-items:end}
@@ -134,13 +134,14 @@ nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
   <div class="panel-head"><div><h2>Typography</h2><p class="muted" id="typeNote"></p></div></div>
   <p class="spec" id="spec"></p>
   <p class="glyphs" id="glyphs"></p>
-  <div class="hsec"><h3>Type tester</h3><p>Type anything to see how it sets. Start from a type role, then change the size or weight. Tracking and leading come from the role. Role sizes are the web defaults; decks and social scale them, but the weight, tracking, and leading stay.</p>
+  <div class="hsec"><h3>Type tester</h3><p>Type anything to see how it sets. Start from a type role, then change the size, weight, or color. Copy or download it as an image with a transparent background. Tracking and leading come from the role. Role sizes are the web defaults; decks and social scale them, but the weight, tracking, and leading stay.</p>
     <div class="tt card">
       <div class="ttc">
         <label class="tf wide"><span>Style</span><select id="ttRole"></select></label>
         <label class="tf"><span>Font</span><select id="ttFont"></select></label>
         <label class="tf"><span>Weight</span><select id="ttWeight"></select></label>
         <label class="tf"><span>Size <output id="ttSizeO"></output></span><input type="range" id="ttSize" min="8" max="200" step="1"></label>
+        <div class="tf"><span>Color</span><div class="chipsel" id="ttColor" style="margin:0"></div></div>
       </div>
       <textarea id="ttText" rows="1" spellcheck="false" aria-label="Test text"></textarea>
       <div class="ttf"><code id="ttMeta"></code><div class="acts" id="ttActs"></div></div>
