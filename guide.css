@@ -7,7 +7,7 @@ body{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);gap:var(--edge
 .identity,.entry,#search,.below,.lockup,.file{display:flex;align-items:center;gap:10px}
 .identity{padding:7px 5px 19px;font-size:16px;line-height:1.2;letter-spacing:-.025em}
 .identity small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
-#brandMark{display:flex;background:var(--badge);padding:9px;border-radius:11px}#brandMark svg{width:22px;height:22px}#brandMark:empty{width:40px;height:40px}
+#brandMark{display:flex;background:var(--badge);padding:9px;border-radius:11px}#brandMark svg{width:22px;height:22px}#brandMark:empty{width:40px;height:40px}#brandMark.sticker{padding:1px}#brandMark.sticker svg{width:38px;height:38px}
 #drawer{display:flex;flex-direction:column;flex:1;min-height:0}
 #menu{display:none}
 #search,.below>*{background:var(--field);border:0;border-radius:9px;padding:10px;font-size:13px;font-weight:500}

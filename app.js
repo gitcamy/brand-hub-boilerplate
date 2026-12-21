@@ -189,12 +189,15 @@
   function stickerFile(s, ext) { return B.slug + '-sticker-' + slug(s.name) + '.' + ext; }
   function drawLogos() {
     var g = $('logoGrid'); g.textContent = '';
-    LOGOS.forEach(function (L) {
+    // A logo's dark-background version is not a card of its own: its logo's card switches to it when the color calls for it.
+    var invs = LOGOS.map(function (x) { return x.inverse; });
+    LOGOS.filter(function (x) { return invs.indexOf(x.id) < 0; }).forEach(function (L0) {
       var card = el('div', 'lcard'), prev = el('div', 'lprev');
       // Every logo shows in the picked color, like the others: a color too close to the page gets a contrasting background.
-      prev.style.background = ratio(logoColor, B.ui.background) < 2.5 ? on(logoColor) : B.ui.background;
+      var bg = ratio(logoColor, B.ui.background) < 2.5 ? on(logoColor) : B.ui.background, L = markFor(L0, bg, logoColor);
+      prev.style.background = bg;
       prev.innerHTML = logoSvg(L, logoColor);
-      var meta = el('div', 'lmeta'), info = el('div'); info.append(el('b', null, L.n), el('span', null, L.d + ' PNG: ' + lsize(L).join(' x ') + 'px.'));
+      var meta = el('div', 'lmeta'), info = el('div'); info.append(el('b', null, L0.n), el('span', null, L0.d + ' PNG: ' + lsize(L).join(' x ') + 'px.'));
       var a = el('div', 'acts');
       a.append(act('Copy SVG', function () { copyText(logoSvg(L, logoColor), L.n + ' SVG'); }),
         act('Download SVG', function () { save(lname(L, logoColor, 'svg'), logoSvg(L, logoColor)); }),
@@ -262,6 +265,8 @@
   var SIZES = B.imageSizes || [{ name: 'Square', width: 1080, height: 1080 }], cgSize = SIZES[0];
   var CG = B.palette.map(function (p) { return { name: p.name, sub: p.hex, file: 'color-' + slug(p.short || p.name), css: p.hex, from: p.hex, to: p.hex, angle: 90 }; })
     .concat((B.gradients || []).map(function (g) { var a = g.angle == null ? 90 : g.angle; return { name: g.name, sub: g.from + ' to ' + g.to, file: 'gradient-' + slug(g.name), css: 'linear-gradient(' + a + 'deg, ' + g.from + ', ' + g.to + ')', from: g.from, to: g.to, angle: a }; }));
+  // A brand with no gradients gets a plain Colors heading.
+  if (!(B.gradients || []).length) $('cgTitle').textContent = 'Colors';
   function cgPng(c) {
     var w = cgSize.width, h = cgSize.height;
     return new Promise(function (res, rej) {
@@ -817,9 +822,12 @@
   ready.then(function (list) {
     LOGOS = list; drawLogos(); drawStickers(); drawIcons();
     // The mark in the menu and on the cover: the avatar logo, or the first logo.
-    var mk = markFor(byId(IC.logo) || LOGOS[0], B.ui.accent, B.ui.onAccent);
-    var st = mk && !fitsOn(mk, B.ui.accent, B.ui.onAccent) && STICKERS.filter(function (s) { return s.circle === B.ui.accent.toUpperCase() && s.art === B.ui.onAccent.toUpperCase(); })[0];
+    var base = byId(IC.logo) || LOGOS[0], mk = markFor(base, B.ui.accent, B.ui.onAccent);
+    // A light-background mark with a sticker in the menu's colors shows as that sticker, even when it has an inverse.
+    var st = base && !fitsOn(base, B.ui.accent, B.ui.onAccent) && STICKERS.filter(function (s) { return s.circle === B.ui.accent.toUpperCase() && s.art === B.ui.onAccent.toUpperCase(); })[0];
     if (mk) $('brandMark').innerHTML = st ? stickerSvg(stickerMark(), st) : logoSvg(mk, B.ui.onAccent);
+    // A sticker is already a whole logo on its own circle, so it fills the tile instead of sitting small inside it.
+    $('brandMark').classList.toggle('sticker', !!(mk && st));
     // The cover shows the wordmark on its own, in white. Without one, it shows the brand name as text, with no mark.
     var wm = LOGOS.filter(function (x) { return x.id === 'wordmark'; })[0] || LOGOS.filter(function (x) { return /wordmark/i.test(x.id + ' ' + x.n); })[0];
     var lock = document.querySelector('#p-home .lockup');
