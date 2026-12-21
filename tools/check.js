@@ -127,6 +127,8 @@ list(G.chapters, 'guide.chapters').forEach((c) => {
 Object.keys(Object.assign({}, G.images, G.positions)).forEach((k) => { if (SECTIONS.indexOf(k) < 0 && chapterIds.indexOf(k) < 0) notes.push('guide image or position "' + k + '" does not match a section or chapter id'); });
 list(B.avatars, 'avatars').forEach((a) => file(a.file, 'avatar ' + (a.name || a.file)));
 list(B.files, 'files').forEach((a) => file(a.file, 'file ' + (a.name || a.file)));
+['title', 'heading'].forEach((k) => { if (B.iconSet && B.iconSet[k] != null && typeof B.iconSet[k] !== 'string') bad('iconSet.' + k + ' must be text'); });
+list(B.lockups, 'lockups').forEach((a) => file(a && a.file, 'lockup ' + ((a && a.name) || (a && a.file))));
 list(B.backgrounds, 'backgrounds').forEach((a) => file(a && a.file, 'background ' + ((a && a.name) || (a && a.file))));
 list(B.avatarMarks, 'avatarMarks').forEach((id) => { if (!(B.logos || []).some((l) => l.id === id)) bad('avatarMarks "' + id + '" is not a logo id'); });
 

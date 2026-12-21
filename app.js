@@ -167,7 +167,6 @@
     return inv && lum(bg) < lum(color) ? inv : L;
   }
   var SHADES = (B.palette || []).map(function (p) { return p.hex; }).concat(['#000000', '#FFFFFF']);
-  var DARKEST = SHADES.slice().sort(function (a, b) { return lum(a) - lum(b); })[0];
   // Whether a logo reads right in a color: a light-background mark needs a lighter brand color to sit on at 3:1 (the WCAG
   // minimum for graphics), and a dark-background one a darker color. Other logos suit every color.
   function fits(L, c) {
@@ -182,7 +181,7 @@
   var ST = B.stickers && Array.isArray(B.stickers.colors) ? B.stickers : null;
   var STICKERS = ST ? ST.colors.filter(function (x) { return Array.isArray(x) && x.length === 2; }).map(function (x) { return { circle: x[0].toUpperCase(), art: x[1].toUpperCase(), name: nm(x[0]) + ' and ' + nm(x[1]) }; }) : [];
   function stickerMark() { return ST && (byId(ST.logo) || byId(IC.logo) || LOGOS[0]); }
-  if (STICKERS.length) $('stickerSec').hidden = false; // shown now, so the menu lists it; hidden again if the mark does not load
+  if (STICKERS.length || (Array.isArray(B.lockups) && B.lockups.length)) $('stickerSec').hidden = false; // shown now, so the menu lists it
   function stickerSvg(L, s) {
     var d = Math.min(L.vb[2], L.vb[3]), cx = L.vb[0] + L.vb[2] / 2, cy = L.vb[1] + L.vb[3] / 2, rad = d / 2 - d * 0.004; // a hair inside, so no halo shows at the edge
     return logoSvg(L, s.circle).replace(/^(<svg[^>]*>)/, '$1<circle cx="' + cx + '" cy="' + cy + '" r="' + rad.toFixed(2) + '" fill="' + s.art + '"/>');
@@ -191,31 +190,37 @@
   function drawLogos() {
     var g = $('logoGrid'); g.textContent = '';
     LOGOS.forEach(function (L) {
-      var card = el('div', 'lcard'), prev = el('div', 'lprev'), hint = '';
-      var s = side(L), bg = s === 'dark' ? DARKEST : ratio(logoColor, B.ui.background) < 2.5 ? on(logoColor) : B.ui.background;
-      if (s === 'light' && lum(bg) < lum(logoColor)) bg = '#FFFFFF';
-      // Each mark only comes in the colors it reads right in; for the others, say what to use instead.
-      if (!fits(L, logoColor)) hint = s === 'dark' ? 'This version is for dark backgrounds. Pick a lighter color to see it.'
-        : L.inverse && byId(L.inverse) ? 'In ' + nm(logoColor) + ', use ' + byId(L.inverse).n + ', on a dark background.'
-        : 'This logo is for light backgrounds. Pick a darker color' + (STICKERS.length ? ', or use a sticker below.' : '.');
-      prev.style.background = hint ? B.ui.surface : bg;
-      if (hint) { prev.classList.add('lhint'); prev.append(el('p', 'muted', hint)); } else prev.innerHTML = logoSvg(L, logoColor);
+      var card = el('div', 'lcard'), prev = el('div', 'lprev');
+      // Every logo shows in the picked color, like the others: a color too close to the page gets a contrasting background.
+      prev.style.background = ratio(logoColor, B.ui.background) < 2.5 ? on(logoColor) : B.ui.background;
+      prev.innerHTML = logoSvg(L, logoColor);
       var meta = el('div', 'lmeta'), info = el('div'); info.append(el('b', null, L.n), el('span', null, L.d + ' PNG: ' + lsize(L).join(' x ') + 'px.'));
       var a = el('div', 'acts');
       a.append(act('Copy SVG', function () { copyText(logoSvg(L, logoColor), L.n + ' SVG'); }),
         act('Download SVG', function () { save(lname(L, logoColor, 'svg'), logoSvg(L, logoColor)); }),
         act('Copy PNG', function () { var z = lsize(L); copyPng(svgToPng(logoSvg(L, logoColor), z[0], z[1])); }),
         act('Download PNG', function () { var z = lsize(L); save(lname(L, logoColor, 'png'), svgToPng(logoSvg(L, logoColor), z[0], z[1])); }));
-      if (hint) a.hidden = true;
       meta.append(info, a); card.append(prev, meta); g.append(card);
     });
   }
+  // Full color: the stickers drawn from the mark, then the guide's own full-color files (lockups), in one grid.
+  var LOCKUPS = Array.isArray(B.lockups) ? B.lockups.filter(function (a) { return a && a.file; }) : [];
   function drawStickers() {
-    var M = stickerMark(), g = $('stickerGrid'); if (!M || !STICKERS.length) { $('stickerSec').hidden = true; return; }
-    $('stickerSec').hidden = false; g.textContent = '';
-    STICKERS.forEach(function (s) {
+    var M = stickerMark(), g = $('stickerGrid'), sts = M ? STICKERS : [];
+    g.textContent = ''; $('stickerSec').hidden = !sts.length && !LOCKUPS.length;
+    LOCKUPS.forEach(function (a) {
+      var card = el('div', 'lcard'), prev = el('div', 'lprev'), img = el('img'); prev.style.background = B.ui.background;
+      img.src = resolveAsset(a.file); img.alt = a.name || ''; img.loading = 'lazy'; img.decoding = 'async'; prev.append(img);
+      var meta = el('div', 'lmeta'), info = el('div'), dims = el('span'); info.append(el('b', null, a.name || fileName(a.file)), dims);
+      img.addEventListener('load', function () { if (!isSvg(a.file)) dims.textContent = 'PNG: ' + img.naturalWidth + ' x ' + img.naturalHeight + 'px.'; });
+      var acts = el('div', 'acts');
+      acts.append(act('Copy PNG', function () { copyPng(assetPng(a, img)); }),
+        act('Download', function () { save(fileName(a.file), fetch(resolveAsset(a.file)).then(function (r) { if (!r.ok) throw new Error('file'); return r.blob(); })); }));
+      meta.append(info, acts); card.append(prev, meta); g.append(card);
+    });
+    sts.forEach(function (s) {
       var card = el('div', 'lcard'), prev = el('div', 'lprev'); prev.style.background = B.ui.background; prev.innerHTML = stickerSvg(M, s);
-      var meta = el('div', 'lmeta'), info = el('div'); info.append(el('b', null, s.name), el('span', null, nm(s.circle) + ' circle, with the cut-out art in ' + nm(s.art) + '.'));
+      var meta = el('div', 'lmeta'), info = el('div'); info.append(el('b', null, 'Sticker, ' + s.name), el('span', null, nm(s.circle) + ' circle, with the cut-out art in ' + nm(s.art) + '.'));
       var a = el('div', 'acts');
       a.append(act('Copy SVG', function () { copyText(stickerSvg(M, s), s.name + ' sticker SVG'); }),
         act('Download SVG', function () { save(stickerFile(s, 'svg'), stickerSvg(M, s)); }),
@@ -506,18 +511,23 @@
   } else $('asCats').hidden = true;
   drawAssets();
 
-  /* ---------- backgrounds: images from the guide that sit behind content (gradients, textures), shown with the colors ---------- */
-  var BGS = Array.isArray(B.backgrounds) ? B.backgrounds.filter(function (a) { return a && a.file; }) : [];
-  BGS.forEach(function (a) {
+  /* ---------- files shown as cards in other sections: backgrounds (with the colors) and full-color logos (with the logos) ---------- */
+  // backgrounds: images from the guide that sit behind content (gradients, textures).
+  // lockups: full-color logo files from the guide (lockups, stickers, characters), kept in their own colors.
+  function fileCards(list, grid, sec) {
+    list = Array.isArray(list) ? list.filter(function (a) { return a && a.file; }) : [];
+    list.forEach(function (a) {
     var card = el('div', 'ac'), img = el('img', 'ap' + (isSvg(a.file) ? ' svg' : '')), meta = el('div', 'am'), cap = el('small'), acts = el('div', 'acts'), dims = el('span');
     img.src = resolveAsset(a.file); img.alt = a.name || ''; img.loading = 'lazy'; img.decoding = 'async';
     img.addEventListener('load', function () { if (!isSvg(a.file)) dims.textContent = img.naturalWidth + ' x ' + img.naturalHeight + 'px'; });
     cap.append(el('b', null, a.name || fileName(a.file)), dims);
     acts.append(act('Copy', function () { copyPng(assetPng(a, img)); }),
       act('Download', function () { save(fileName(a.file), fetch(resolveAsset(a.file)).then(function (r) { if (!r.ok) throw new Error('file'); return r.blob(); })); }));
-    meta.append(cap, acts); card.append(img, meta); $('bgGrid').append(card);
-  });
-  $('bgSec').hidden = !BGS.length;
+    meta.append(cap, acts); card.append(img, meta); $(grid).append(card);
+    });
+    $(sec).hidden = !list.length;
+  }
+  fileCards(B.backgrounds, 'bgGrid', 'bgSec');
   // files: other downloads from the guide (a presentation PDF, a template), listed under the gallery.
   if ((B.files || []).length) {
     var fBox = el('div', 'provided');
@@ -698,6 +708,7 @@
     if (logoCount) L.push('- `logos/`: each mark in the approved colors it reads right in' + (stickerMark() && STICKERS.length ? ', and the two-color stickers' : '') + ', as SVG (' + logoCount + ' files).');
     if (extras.fonts) L.push('- `fonts/`: the brand\'s font files (' + extras.fonts + ').');
     if (extras.images) L.push('- `images/`: the brand\'s photos and illustrations (' + extras.images + ').');
+    if (extras.lockups) L.push('- `lockups/`: wordmark lockups and other logo files in their set colors (' + extras.lockups + ').');
     if (extras.files) L.push('- `files/`: other files from the brand guide, such as templates (' + extras.files + ').');
     L.push('', 'Add to this folder when the brand has them: licensed font files, photos, illustrations, PNG logos, and templates. Text and SVG travel in a paste; everything else has to go as a file.', '', '## How to use it', '');
     KIT_STEPS.forEach(function (st, i) { L.push((i + 1) + '. **' + st[0] + '.** ' + st[1]); });
@@ -721,6 +732,7 @@
     function add(folder, f) { if (f && !seen[folder + f]) { seen[folder + f] = 1; out.push([folder, f]); } }
     if (BR.includeFonts) [B.font].concat(B.additionalFonts || []).forEach(function (f) { Object.keys((f && f.files) || {}).forEach(function (w) { add('fonts', f.files[w]); }); });
     list((B.assets || {}).items).concat(list(B.backgrounds)).forEach(function (a) { add('images', a && a.file); });
+    list(B.lockups).forEach(function (a) { add('lockups', a && a.file); });
     list(B.files).forEach(function (a) { add('files', a.file); });
     return out;
   }
@@ -822,6 +834,7 @@
     if (LOGO_FAILED.length) $('logoGrid').prepend(el('p', 'muted', 'Could not load ' + LOGO_FAILED.join(', ') + '.'));
     kitReady();
   }, function (e) {
+    drawStickers();
     if ($('coverMark')) $('coverMark').remove();
     kitReady();
     $('logoGrid').textContent = 'Could not load the logo files (' + (e && e.message) + '). Open the hub through a local server, not as a file. See README.md.';
