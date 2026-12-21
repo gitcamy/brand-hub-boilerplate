@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "brand-hub", "runtimeExecutable": "python3", "runtimeArgs": ["-m", "http.server", "8017", "--bind", "127.0.0.1"], "port": 8017 },
+    { "name": "brand-hubs-app", "runtimeExecutable": "npm", "runtimeArgs": ["--prefix", "app", "run", "dev", "--", "--port", "8787", "--ip", "127.0.0.1"], "port": 8787, "url": "http://localhost:8787" }
+  ]
+}
