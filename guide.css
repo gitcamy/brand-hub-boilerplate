@@ -247,6 +247,12 @@ html{scroll-padding-top:88px}
 .m-card header small{font-size:12px;color:var(--muted)}
 .m-crow{display:grid;gap:5px}
 .m-crow+.m-crow{border-top:1px solid var(--line);padding-top:14px}
+/* One channel alone fills the width, its lines two by two. */
+.m-cards.solo{columns:auto}
+.m-cards.solo .m-card{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px;align-content:start}
+.m-cards.solo .m-card header{grid-column:1/-1}
+.m-cards.solo .m-crow{border-top:1px solid var(--line);padding-top:14px;align-content:start}
+@media (max-width:700px){.m-cards.solo .m-card{grid-template-columns:1fr}.m-cards.solo .m-crow:first-of-type{border-top:0;padding-top:0}}
 .m-flabel{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:12.5px;color:var(--muted)}
 .m-flabel .cnt{font:400 11.5px var(--mono)}
 .m-flabel .cnt.over{color:var(--bad-text)}.m-flabel .cnt.near{color:var(--warn-text)}
