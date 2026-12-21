@@ -3,6 +3,7 @@
 //   /owner                  the owner's page (unlocked with the OWNER_CODE secret): every brand, its link, and its codes
 //   /b/<slug>/              a brand's hub, or the code page until the visitor enters the brand's view or edit code
 //   /b/<slug>/<file>        the hub's code (public), the brand's settings and its files (both behind the code)
+//   /b/<slug>/live.json     the copy on the brand's homepage (messaging.website), for the Messaging section's drift check
 //
 // Secrets (set with `wrangler secret put`, or in .dev.vars for local development):
 //   SECRET      a long random string that signs sessions and hashes codes. Changing it signs everyone out and voids every code.
@@ -93,6 +94,7 @@ async function brand(req, env, url, slug, rest) {
     config.slug = b.slug;
     return new Response('window.BRAND = ' + JSON.stringify(config) + ';\n', { headers: { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'private, no-store' } });
   }
+  if (rest === 'live.json') return liveCopy(env, parse(b.config));
   // Only files the brand's settings point to (and font licenses) are served, so files dropped from a brand stop being reachable.
   if (BRAND_FILE.test(rest) && !rest.includes('..') && (FONT_LICENSE.test(rest) || referenced(parse(b.config)).has(rest))) return brandFile(req, env, b, rest);
   return notFound();
@@ -117,6 +119,60 @@ async function hubPage(env, url, b, role) {
     // Only the hub's own script files run: no inline script, no javascript: links, even from a brand's SVGs.
     'content-security-policy': "script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'",
   } });
+}
+
+/* ---------- the live site ---------- */
+
+// What the brand's homepage says right now: its title, description, Open Graph title and description, and first headline.
+// The hub compares these with messaging.copy and flags lines that drifted. Read at most once a day per site (failures
+// are retried after half an hour), so opening the hub does not hit the site each time.
+const LIVE_TTL = 86400, LIVE_RETRY = 1800;
+async function liveCopy(env, config) {
+  let site = null;
+  try { site = new URL((config.messaging || {}).website); } catch {}
+  if (!site || !/^https?:$/.test(site.protocol)) return json({ ok: false, error: 'No website is set for this brand.' }, 404);
+  const key = new Request('https://live-copy.cache/' + encodeURIComponent(site.href));
+  const cache = caches.default, hit = await cache.match(key);
+  if (hit) return json(await hit.json());
+  const data = await readSite(site.href);
+  await cache.put(key, new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json', 'cache-control': 'max-age=' + (data.ok ? LIVE_TTL : LIVE_RETRY) } }));
+  return json(data);
+}
+async function readSite(href) {
+  const out = { ok: false, url: href, checked: new Date().toISOString() };
+  let res;
+  try {
+    res = await fetch(href, { redirect: 'follow', signal: AbortSignal.timeout(8000), headers: { accept: 'text/html', 'user-agent': 'Mozilla/5.0 (compatible; BrandHub/1.0; site copy check)' } });
+  } catch { out.error = 'The site did not answer.'; return out; }
+  if (!res.ok) { out.error = 'The site answered with ' + res.status + '.'; return out; }
+  if (!/html/i.test(res.headers.get('content-type') || '')) { out.error = 'The site did not send a web page.'; return out; }
+  // Text chunks come in pieces, so the open element (title or the first h1) collects them until it closes.
+  const got = { title: '', hero: '' };
+  let into = null, heroSeen = false;
+  const meta = { description: 'description', 'og:title': 'ogtitle', 'og:description': 'ogdescription' };
+  const rewriter = new HTMLRewriter()
+    .on('head title', { element(e) { if (got.title) return; into = 'title'; e.onEndTag(() => { into = null; }); } })
+    .on('meta', { element(e) {
+      const k = meta[(e.getAttribute('name') || e.getAttribute('property') || '').toLowerCase()];
+      if (k && got[k] == null) got[k] = e.getAttribute('content') || '';
+    } })
+    .on('h1', { element(e) { if (heroSeen) return; heroSeen = true; into = 'hero'; e.onEndTag(() => { into = null; }); } })
+    .on('h1 br', { element() { if (into === 'hero') got.hero += ' '; } })
+    .on('h1 script, h1 style, h1 svg', { element(e) { if (into === 'hero') { const was = into; into = null; e.onEndTag(() => { into = was; }); } } })
+    .onDocument({ text(t) { if (into) got[into] += t.text; } });
+  try { await rewriter.transform(res).arrayBuffer(); } catch { out.error = 'The page could not be read.'; return out; }
+  for (const k of ['title', 'hero', 'description', 'ogtitle', 'ogdescription']) out[k] = clean(got[k]);
+  out.ok = true;
+  return out;
+}
+// Page text as people read it: entities decoded, spacing collapsed, capped so a broken page cannot send a novel.
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', rsquo: '\u2019', lsquo: '\u2018', rdquo: '\u201d', ldquo: '\u201c', mdash: '\u2014', ndash: '\u2013', hellip: '\u2026', middot: '\u00b7', bull: '\u2022', copy: '\u00a9', reg: '\u00ae', trade: '\u2122' };
+function clean(s) {
+  if (s == null) return '';
+  return String(s).replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
+    if (e[0] === '#') { const n = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10); return n > 0 && n < 0x110000 ? String.fromCodePoint(n) : m; }
+    return ENTITIES[e.toLowerCase()] ?? m;
+  }).replace(/\s+/g, ' ').trim().slice(0, 600);
 }
 
 async function brandFile(req, env, b, rest) {
@@ -298,6 +354,7 @@ function html(body, status = 200) {
     'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
   } });
 }
+function json(data, status = 200) { return new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'private, no-store' } }); }
 function text(body, status) { return new Response(body, { status, headers: { 'content-type': 'text/plain; charset=utf-8' } }); }
 function notFound() { return html(messagePage('Not found', 'Check the link and try again.'), 404); }
 function redirect(to, setCookie) {

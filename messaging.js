@@ -1,7 +1,9 @@
-/* Messaging: the brand's copy per channel (mission, website, metadata, social bios), read side by side,
-   with an alignment check that scores every channel against Mission & core.
-   The copy starts from messaging.copy in brand.config.js. Edits are kept in this browser (localStorage);
-   inside a Claude artifact they are saved to the page's database instead, and Claude runs the check. */
+/* Messaging: the brand's copy per channel (mission, website, metadata, social bios).
+   By default it is a read-only reference: the positioning up top, then each channel's copy with a Copy button. In the brand
+   hubs app, with messaging.website set, the website and metadata copy is checked against the live site.
+   The editor (and the alignment check that scores every channel against Mission & core) shows inside a Claude artifact,
+   or with messaging.edit: true. The copy starts from messaging.copy in brand.config.js. Edits are kept in this browser
+   (localStorage); inside a Claude artifact they are saved to the page's database instead, and Claude runs the check. */
 (function () {
   // Channels and their fields. max is a hard platform limit, guide a soft target, long a multi-line field.
   var CHANNELS = [
@@ -47,11 +49,20 @@
     // The alignment check (the gauge and the Channels overview) needs Claude, so it shows only inside a Claude artifact,
     // unless messaging.alignment turns it on or off. Without it, the section opens with the channel copy.
     var CHECK = M.alignment != null ? !!M.alignment : !!(window.claude && window.claude.use);
-    if (!CHECK) {
+    // Most people reading the hub cannot change the copy, so they get the reference view. The editor shows where edits can be
+    // kept: inside a Claude artifact (the page's database), or when messaging.edit is true.
+    var EDIT = M.edit != null ? !!M.edit : CHECK;
+    if (!EDIT) CHECK = false;
+    if (!EDIT) {
+      ['mAlign', 'mChansSec', 'mEditor', 'mLinesSec'].forEach(function (id) { $(id).hidden = true; });
+      $('mRead').hidden = false;
+      $('mHead').textContent = 'Positioning';
+      $('mLede').textContent = 'How ' + B.name + ' describes itself, and the exact words each channel uses. Copy what you need.';
+    } else if (!CHECK) {
       $('mAlign').hidden = true; $('mChansSec').hidden = true;
       $('mHead').textContent = 'Channel copy';
       $('mLede').textContent = 'The brand\'s copy on each channel. Edit it here to try new wording, then copy it into brand.config.js to keep it.';
-      $('mEditorHead').remove();
+      $('mEditorHead').textContent = 'Edit the copy';
     }
 
     /* ---------- channels, fields, state ---------- */
@@ -66,11 +77,11 @@
     ALL.forEach(function (f) { var c = (M.copy || {})[f.ch.id]; BASE[f.id] = c && c[f.k] != null ? String(c[f.k]) : ''; });
     var LS = 'brand-hub-messaging:' + B.slug;
     var E = {}, A = null; // E: fields edited in this browser. A: the last alignment check.
-    try { var saved = JSON.parse(localStorage.getItem(LS) || '{}'); E = saved.E || {}; A = saved.A || null; } catch (e) {}
+    try { var saved = JSON.parse(localStorage.getItem(LS) || '{}'); E = EDIT && saved.E || {}; A = saved.A || null; } catch (e) {}
     var S = {}; ALL.forEach(function (f) { S[f.id] = typeof E[f.id] === 'string' ? E[f.id] : BASE[f.id]; });
     Object.keys(E).forEach(function (id) { if (!(id in BASE) || typeof E[id] !== 'string' || E[id] === BASE[id]) delete E[id]; });
     var failed = {}, dirty = {}, timers = {}, chain = {}, db = null, dbReady = false, sample = null, sampleChecked = false, busy = false, wrote = false, cur = CH[0].id, promptFp = null;
-    function saveLocal() { try { localStorage.setItem(LS, JSON.stringify({ E: E, A: A })); } catch (e) {} }
+    function saveLocal() { if (!EDIT) return; try { localStorage.setItem(LS, JSON.stringify({ E: E, A: A })); } catch (e) {} }
     function setVal(id, text) { S[id] = text; if (text === BASE[id]) delete E[id]; else E[id] = text; }
     function val(id) { return (S[id] || '').trim(); }
     function filled(c) { return c.fields.filter(function (f) { return val(f.id); }).length; }
@@ -154,6 +165,7 @@
       else text = total + ' fields ready to check.';
       note.className = 'm-note ' + (stale ? 'stale' : 'muted'); setText('runNote', text);
       status();
+      if (!EDIT) renderRead();
     }
 
     var STOP = 'a an and are as at be been but by can for from has have how i in into is it its me more my of on or our out so than that the their them they this to up us was we what when who will with you your not all any just get got make made also like one two new use using via over about across every'.split(' ').reduce(function (m, w) { m[w] = 1; return m; }, {});
@@ -208,6 +220,80 @@
       var fx = (Array.isArray(A.fixes) ? A.fixes : []).filter(Boolean);
       if (fx.length) { f.append(el('div', 'm-kicker', 'Suggested fixes')); var ul2 = el('ul', 'm-list fix'); fx.slice(0, 8).forEach(function (x) { ul2.append(el('li', null, String(x))); }); f.append(ul2); }
     }
+
+    /* ---------- the reference view: positioning, then each channel's copy, checked against the live site ---------- */
+    // Fields the brand hubs app can read from the homepage (app/src/index.js serves them as live.json), by field id.
+    var LIVE_KEYS = { 'website.hero': 'hero', 'metadata.title': 'title', 'metadata.description': 'description', 'metadata.ogtitle': 'ogtitle', 'metadata.ogdescription': 'ogdescription' };
+    var live = null; // { ok, url, checked, title, ... } once the app answers
+    function site() { try { return new URL(M.website).hostname.replace(/^www\./, ''); } catch (e) { return String(M.website || ''); } }
+    // Two texts match when they read the same: case, spacing, curly quotes and dashes aside.
+    function norm(t) { return String(t || '').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, '-').replace(/\s+/g, ' ').trim().toLowerCase(); }
+    function liveOf(f) { var k = LIVE_KEYS[f.id]; return live && live.ok && k ? String(live[k] || '').trim() : null; }
+    function copyRow(label, text, cls) {
+      var head = el('div', 'm-rhead'); head.append(el('div', 'm-kicker', label), api.act('Copy', function () { api.copyText(text, label); }));
+      var w = el('div', cls || 'm-rblock'); w.append(head, el('p', null, text)); return w;
+    }
+    function renderRead() {
+      var lead = $('mLead'); lead.textContent = '';
+      var core = CH.filter(function (c) { return c.id === 'core'; })[0], cv = {};
+      if (core) core.fields.forEach(function (f) { cv[f.k] = val(f.id); });
+      if (cv.positioning) {
+        var top = el('div', 'm-rhead'); top.append(el('div', 'm-kicker', 'Positioning'), api.act('Copy', function () { api.copyText(cv.positioning, 'the positioning'); }));
+        lead.append(top, el('p', 'm-pos', cv.positioning));
+      }
+      var pair = el('div', 'm-pair');
+      if (cv.mission) pair.append(copyRow('Mission', cv.mission));
+      if (cv.vision) pair.append(copyRow('Vision', cv.vision));
+      if (pair.children.length) lead.append(pair);
+      if (cv.summary) lead.append(copyRow('Boilerplate', cv.summary, 'm-rblock m-boiler'));
+      if (!lead.children.length) lead.append(empty('No positioning yet. Add it to messaging.copy.core in brand.config.js.'));
+      lead.hidden = false;
+
+      var cards = $('mCards'); cards.textContent = '';
+      var checked = 0, differ = 0;
+      CH.forEach(function (c) {
+        if (c.id === 'core') return;
+        var rows = [];
+        c.fields.forEach(function (f) {
+          var mine = val(f.id), lv = liveOf(f), text = mine || lv;
+          if (!text) return;
+          var r = el('div', 'm-crow'), head = el('div', 'm-rhead'), lab = el('div', 'm-flabel', f.label);
+          if (f.max) { var n = text.length; lab.append(el('span', 'cnt' + (n > f.max ? ' over' : ''), n + ' / ' + f.max)); }
+          else if (f.guide && text.length > f.guide) lab.append(el('span', 'cnt near', text.length + ' characters, about ' + f.guide + ' show'));
+          head.append(lab, api.act('Copy', function () { api.copyText(text, f.label); }));
+          r.append(head, el('p', 'm-ctext', text));
+          if (lv != null) {
+            var tag;
+            if (!mine) tag = el('span', 'm-tag', 'From your site');
+            else if (!lv) tag = el('span', 'm-tag', 'Not on your site');
+            else if (norm(lv) === norm(mine)) { tag = el('span', 'm-tag ok', 'Matches your site'); checked++; }
+            else {
+              checked++; differ++; tag = el('span', 'm-tag warn', 'Your site says something else');
+              var d = el('div', 'm-drift'); d.append(el('span', null, 'On ' + site() + ' now'), el('p', null, lv)); r.append(d);
+            }
+            head.firstChild.append(tag);
+          }
+          rows.push(r);
+        });
+        if (!rows.length) return;
+        var card = el('article', 'm-card'), ch = el('header'); ch.append(el('h4', null, c.name));
+        if (live && c.fields.some(function (f) { return LIVE_KEYS[f.id]; })) {
+          ch.append(el('small', null, live.ok ? 'Checked against ' + site() + ' on ' + new Date(live.checked).toLocaleDateString([], { dateStyle: 'medium' }) : 'Could not read ' + site() + ' to check'));
+        }
+        card.append(ch); rows.forEach(function (r) { card.append(r); }); cards.append(card);
+      });
+      if (!cards.children.length) cards.append(empty('No channel copy yet. Add it to messaging.copy in brand.config.js.'));
+      var note = 'The exact words each channel uses. Copy them as they are.';
+      if (live && live.ok && checked) note = differ ? differ + ' of ' + checked + ' lines checked against ' + site() + (differ === 1 ? ' no longer matches' : ' no longer match') + ' the guide. Use the guide\'s wording; the site needs updating.' : 'Every line checked against ' + site() + ' matches the guide.';
+      setText('mCardsNote', note);
+    }
+    // Only the brand hubs app serves live.json. It adds session.js after app.js, so look for it once the page has been read;
+    // the static hub has no server to read the site.
+    function fetchLive() {
+      if (!document.querySelector('script[src="session.js"]')) return;
+      fetch('live.json', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d) { live = d; renderRead(); } }, function () {});
+    }
+    if (!EDIT && M.website) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fetchLive); else fetchLive(); }
 
     /* ---------- saving: this browser, plus the page's database inside a Claude artifact ---------- */
     function key(id) { return id.replace('.', '--'); }

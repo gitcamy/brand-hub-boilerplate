@@ -156,9 +156,14 @@ button{font:inherit;color:inherit;cursor:pointer}
       <button class="act" type="button" id="mExport">Copy for brand.config.js</button>
       <button class="act" type="button" id="mReset" hidden></button>
     </div></div>
-  <div class="hsec"><h3>One-liners, side by side</h3><p>Every short field you have filled in, stacked so you can read them against each other.</p>
+  <div class="hsec" id="mLinesSec"><h3>One-liners, side by side</h3><p>Every short field you have filled in, stacked so you can read them against each other.</p>
     <div id="lines"></div></div>
-  <div class="hsec"><h3>Shared vocabulary</h3><p>Words and phrases that show up in more than one channel, counted as you type. A term in every channel is one your message is built on.</p>
+  <div id="mRead" hidden>
+    <div class="card m-lead" id="mLead"></div>
+    <div class="hsec"><h3>On each channel</h3><p id="mCardsNote">The exact words each channel uses. Copy them as they are.</p>
+      <div class="m-cards" id="mCards"></div></div>
+  </div>
+  <div class="hsec"><h3>Shared vocabulary</h3><p>Words and phrases that show up in more than one channel. A term in every channel is one the message is built on.</p>
     <div class="m-chips" id="vocab"></div></div>
 </section>
 <div id="meas" aria-hidden="true" style="position:absolute;left:-9999px;top:0;white-space:pre;visibility:hidden"></div>

@@ -176,15 +176,20 @@ window.BRAND = {
     items: [], // for example { name: 'Studio', category: 'Places', file: 'assets/studio.jpg' }
   },
 
-  // Messaging: the brand's copy on each channel, for the Messaging section. People can edit it there; edits stay in their
-  // browser until they are pasted back here (the section has a "Copy for brand.config.js" button).
+  // Messaging: the brand's copy on each channel, for the Messaging section. It reads as a reference: the positioning, mission
+  // and boilerplate up top, then each channel's copy with a Copy button.
   // copy is keyed by channel, then field: core (mission, positioning, summary, vision), website (hero, subhead, tagline, about,
   // footer), metadata (title, description, ogtitle, ogdescription), linkedin-company (tagline, about, specialties),
   // linkedin-personal (headline, about, role), instagram (name, bio), x (name, bio). Leave out what you do not have.
   // channels (optional): the channel ids to show, in order. Set messaging: false to hide the section.
   // title (optional): the section's name, such as 'Positioning'. alignment (optional): true or false shows or hides the
   // alignment check, which needs Claude; by default it shows only when the hub is open inside a Claude artifact.
+  // edit (optional): true shows the editor instead of the reference, so the copy can be tried out in the browser (edits stay
+  // there until "Copy for brand.config.js" is pasted back here). By default it shows only inside a Claude artifact.
+  // website (optional): the brand's homepage. In the brand hubs app (app/), the website and metadata copy is checked against
+  // the live page once a day, and lines that no longer match are flagged. The static hub cannot read other sites.
   messaging: {
+    // website: 'https://example.com',
     // Example copy. Replace it with the brand's own, and add the channels it uses.
     copy: {
       core: {

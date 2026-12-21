@@ -231,6 +231,32 @@ html{scroll-padding-top:88px}
 .m-chip{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13.5px}
 .m-chip b{font:400 11.5px var(--mono);color:var(--muted);margin-left:6px}
 .m-chip.all{border-color:var(--good)}
+/* The reference view: the positioning lead, then a card per channel. */
+.m-lead{border:0;border-radius:14px;padding:clamp(20px,3cqw,40px);display:grid;gap:22px}
+.m-lead .m-kicker,.m-card .m-kicker{margin:0}
+.m-rhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.m-pos{margin:-14px 0 0;font-family:var(--heading-font,inherit);font-size:clamp(24px,3.1cqw,44px);font-weight:500;line-height:1.15;letter-spacing:-.035em;max-width:28ch;text-wrap:balance}
+.m-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:22px;border-top:1px solid var(--line);padding-top:20px}
+.m-rblock p{margin:6px 0 0;font-size:17px;line-height:1.45;max-width:60ch}
+.m-boiler{border-top:1px solid var(--line);padding-top:20px}
+.m-boiler p{max-width:72ch}
+.m-cards{columns:340px;column-gap:12px}
+.m-card{background:var(--card);border-radius:14px;padding:18px 20px;display:grid;gap:16px;break-inside:avoid;margin-bottom:12px}
+.m-card header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.m-card h4{margin:0;font-size:16px;font-weight:600;letter-spacing:-.01em}
+.m-card header small{font-size:12px;color:var(--muted)}
+.m-crow{display:grid;gap:5px}
+.m-crow+.m-crow{border-top:1px solid var(--line);padding-top:14px}
+.m-flabel{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:12.5px;color:var(--muted)}
+.m-flabel .cnt{font:400 11.5px var(--mono)}
+.m-flabel .cnt.over{color:var(--bad-text)}.m-flabel .cnt.near{color:var(--warn-text)}
+.m-ctext{margin:0;font-size:15.5px;line-height:1.45;overflow-wrap:anywhere;white-space:pre-wrap}
+.m-tag{font-size:11.5px;font-weight:500;border-radius:999px;padding:1px 8px;background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--muted)}
+.m-tag.ok{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good-text)}
+.m-tag.warn{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn-text)}
+.m-drift{border-left:3px solid var(--warn);padding:2px 0 2px 12px;margin-top:4px}
+.m-drift span{font-size:12px;color:var(--muted)}
+.m-drift p{margin:2px 0 0;font-size:14.5px;line-height:1.45;overflow-wrap:anywhere}
 @container(max-width:680px){
 .m-ov{grid-template-columns:minmax(0,1fr)}
 .m-line{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}
