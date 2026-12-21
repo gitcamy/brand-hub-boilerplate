@@ -50,12 +50,12 @@ window.mountGuide = function({pages,copy,fit,ready,extra={}}){
   const link=(target,label,cls)=>{
     const a=make('a',cls,label); a.href='#'+target; return a
   }
-  const names={home:'Introduction',messaging:B.messaging?.title||'Messaging',logos:'Logo',colors:'Color',type:'Typography',icons:B.iconSet?.title||'Icons',avatars:'Avatars',assets:B.assets?.title||'Imagery','ai-kit':'AI kit'}
+  const names={home:'Introduction',messaging:B.messaging?.title||'Messaging',logos:'Logo',colors:'Color',type:'Typography',icons:B.iconSet?.title||'Icons',avatars:'Avatars',assets:B.assets?.title||'Imagery','ai-kit':'Brand kit'}
   const headings={'ai-kit':'Brand for AI tools',logos:'Logo files',colors:'Palette',type:'Typeface',icons:B.iconSet?.heading||(B.iconSet?.title?B.iconSet.title:'Icon library'),avatars:'Profile pictures',assets:'Gallery'}
   const ids=['home',...pages]
   for(const item of g.chapters||[]){
     if(!/^[a-z][a-z0-9-]*$/.test(item.id)||Object.hasOwn(names,item.id)) continue
-    // Voice opens the guide; other chapters sit before the AI kit, which stays last.
+    // Voice opens the guide; other chapters sit before the brand kit, which stays last.
     const last=ids.indexOf('ai-kit')
     if(item.id==='voice')ids.splice(1,0,item.id);else if(last<0)ids.push(item.id);else ids.splice(last,0,item.id)
     names[item.id]=item.title||item.id

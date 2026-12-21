@@ -1,6 +1,6 @@
 # Brand hub
 
-A one-page brand hub you can point at any brand: a cover, voice and messaging, logos, colors, typography with a type tester, icons, avatars, imagery, and an AI kit, each with copy and download buttons. It is plain HTML, CSS, and JavaScript with no build step.
+A one-page brand hub you can point at any brand: a cover, voice and messaging, logos, colors, typography with a type tester, icons, avatars, imagery, and a brand kit, each with copy and download buttons. It is plain HTML, CSS, and JavaScript with no build step.
 
 The page reads like a guide: a side menu with search (Cmd/Ctrl K), a full-height cover, and a photo that opens each chapter. A Quick downloads button collects every file in one place.
 
@@ -21,7 +21,7 @@ Sections only show when the config has something for them.
 | Icons | The brand's icon set in any palette color. Copy or download as SVG or PNG. |
 | Avatars | The logomark on each approved color pair as a circle, rounded square, or square. |
 | Assets | The brand's own files (stock photos, illustrations) to view at full size, copy, or download, with an optional category filter. Other files from the guide (a deck, a template) are listed below the gallery. |
-| AI kit | The brand for AI tools: a brand brief to paste into any chat (who the brand is, voice, colors, type, logo rules, and the logomark as SVG), and a zip with the brief, `tokens.json`, `tokens.css`, and every logo in every approved color, with steps for Claude, ChatGPT, and other tools. Built from the same config as the rest of the hub, so it never disagrees with it. Nothing is sent anywhere. |
+| Brand kit | The brand for AI tools: a brand brief to paste into any chat (who the brand is, voice, colors, type, logo rules, and the logomark as SVG), and a zip with the brief, `tokens.json`, `tokens.css`, and every logo in every approved color, with steps for Claude, ChatGPT, and other tools. Built from the same config as the rest of the hub, so it never disagrees with it. Nothing is sent anywhere. |
 
 ## Set it up for your brand
 
@@ -56,7 +56,7 @@ Notes:
 
 Everything brand-specific lives in `brand.config.js` and four folders.
 
-1. Edit `brand.config.js`. It is the only code file you need to touch. It holds the brand name, the hub's own colors, the cover and chapters (`guide`), the channel copy (`messaging`), the palette, scales, pairs, gradients, type roles, the AI kit's brief fields (`brief`), and the token-only values (CSS variable names, UI colors, spacing).
+1. Edit `brand.config.js`. It is the only code file you need to touch. It holds the brand name, the hub's own colors, the cover and chapters (`guide`), the channel copy (`messaging`), the palette, scales, pairs, gradients, type roles, the brand kit's brief fields (`brief`), and the token-only values (CSS variable names, UI colors, spacing).
 2. Replace the files in `logos/` and list them under `logos` in the config.
 3. Put the brand's single-color SVG icons in `icons/` and list them under `iconSet.items`.
 4. Put the brand's photos or illustrations in `assets/` and list them under `assets.items`. Name the photo that opens each chapter under `guide.images`.
@@ -103,8 +103,8 @@ index.html         page shell and base styles
 guide.css          the guide layout: side menu, cover, chapter openings, dialogs, messaging
 guide.js           the cover, chapters, menu, search, and Quick downloads, built from the config
 messaging.js       the Messaging section: channel copy and the alignment check
-app.js             logos, colors, type, icons, avatars, assets, AI kit, driven by the config
-vendor/            JSZip, for the AI kit download (MIT or GPLv3)
+app.js             logos, colors, type, icons, avatars, assets, brand kit, driven by the config
+vendor/            JSZip, for the brand kit download (MIT or GPLv3)
 brand.config.js    everything brand-specific
 logos/             single-color SVGs
 icons/             single-color SVG icons for the Icons section
