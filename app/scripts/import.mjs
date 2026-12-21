@@ -1,7 +1,7 @@
 // Imports a brand from a brand hub folder (one with brand.config.js) into the app: its files go to R2, its settings to D1.
 // Run from app/:
-//   npm run import -- ../../september-health-brand-hub            into the local database used by `npm run dev`
-//   npm run import -- ../../september-health-brand-hub --remote   into the deployed app
+//   npm run import -- ../../my-brand-hub            into the local database used by `npm run dev`
+//   npm run import -- ../../my-brand-hub --remote   into the deployed app
 // Importing the same brand again updates its settings and files and keeps its codes. New brands start locked:
 // open /owner to make their codes.
 import fs from 'node:fs';
