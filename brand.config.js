@@ -138,6 +138,8 @@ window.BRAND = {
 
   // Type roles. track is letter-spacing in % of the font size; features is a font-feature-settings value.
   // mobile is optional. font (a family name from additionalFonts) is optional; without it a role uses the main font.
+  // case (optional): 'upper', 'lower' or 'title', when the guide sets the role in that case.
+  // sizes (optional): sizes the guide gives for other formats, as { format: px }, e.g. { 'social posts, 1080px': 64, 'slides, 1920px': 120 }.
   typeRoles: [
     { id: 'mega', name: 'Mega / H1', use: 'One per frame', size: 84, mobile: 64, weight: 600, track: -5, leading: 0.95, features: '"salt", "ss07", "ss02", "cv01"', sample: 'The Product Partner' },
     { id: 'heading', name: 'Heading / H2', use: 'Section openers', size: 52, mobile: 36, weight: 600, track: -3, leading: 1.05, features: '"salt", "ss07", "ss02"', sample: 'Investor ready. Market ready.' },

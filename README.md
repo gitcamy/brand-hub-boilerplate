@@ -21,7 +21,7 @@ Sections only show when the config has something for them.
 | Icons | The brand's icon set in any palette color. Copy or download as SVG or PNG. |
 | Avatars | The logomark on each approved color pair as a circle, rounded square, or square. |
 | Assets | The brand's own files (stock photos, illustrations) to view at full size, copy, or download, with an optional category filter. Other files from the guide (a deck, a template) are listed below the gallery. |
-| Brand kit | The brand for AI tools: a brand brief to paste into any chat (who the brand is, voice, colors, type, logo rules, and the logomark as SVG), and a zip with the brief, `tokens.json`, `tokens.css`, and every logo in every approved color, with steps for Claude, ChatGPT, and other tools. Built from the same config as the rest of the hub, so it never disagrees with it. Nothing is sent anywhere. |
+| Brand kit | The brand for AI tools: a brand brief to paste into any chat (who the brand is, voice, colors, type, logo rules, and every mark that fits as SVG code), and a zip with the brief, `tokens.json`, `tokens.css`, and every logo in every approved color, with steps for Claude, ChatGPT, and other tools. Built from the same config as the rest of the hub, so it never disagrees with it. Nothing is sent anywhere. |
 
 ## Set it up for your brand
 

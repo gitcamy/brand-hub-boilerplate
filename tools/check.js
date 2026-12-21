@@ -99,6 +99,9 @@ if (B.icon && B.icon.logo && !(B.logos || []).some((l) => l.id === B.icon.logo))
   if (r.font && families.indexOf(r.font) < 0) bad('type role ' + r.name + ': font "' + r.font + '" is not a brand font family');
   const f = fonts.filter((x) => x.family === (r.font || B.font.family))[0];
   if (f && f.files && !f.files[r.weight]) bad('type role ' + r.name + ': weight ' + r.weight + ' has no file in ' + f.family);
+  if (r.case != null && ['upper', 'lower', 'title'].indexOf(r.case) < 0) bad('type role ' + r.name + ': case must be upper, lower or title');
+  if (r.sizes != null && (typeof r.sizes !== 'object' || Array.isArray(r.sizes) || Object.values(r.sizes).some((v) => !(+v > 0)))) bad('type role ' + r.name + ': sizes must be { format: px }, with a number for each');
+  if (r.case == null && /\b(upper ?case|all caps|caps)\b/i.test(r.use || '')) notes.push('type role ' + r.name + ': its use says uppercase; set case: \'upper\' so the brand kit and tokens carry it');
 });
 
 // Icons and assets
