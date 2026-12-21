@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Brand hub</title>
 <style>
-/* Layout: sticky header with one tab per section. Colors and the font come from brand.config.js (set as CSS variables by app.js). */
-:root{--paper:#000000;--card:#111111;--ink:#FFFFFF;--muted:#8899A6;--accent:#E3F988;--on-accent:#000000;--line:color-mix(in srgb,var(--ink) 22%,transparent);
+/* Layout: a side rail with one entry per section, and one long page of chapters (guide.css, guide.js). Colors and the font come from brand.config.js (set as CSS variables by app.js). */
+:root{--paper:#EFEFF1;--card:#FFFFFF;--ink:#19191C;--muted:#626268;--badge:#E3F988;--badge-text:#000000;--accent:var(--ink);--on-accent:var(--card);--line:color-mix(in srgb,var(--ink) 10%,transparent);
+--field:color-mix(in srgb,var(--ink) 6%,var(--card));--field-hover:color-mix(in srgb,var(--ink) 13%,var(--card));--good:#2E9E5B;--warn:#C98A12;--bad:#D9363E;
 --brand-font:system-ui,sans-serif;--brand-features:normal;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -19,28 +20,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px}
 .muted{color:var(--muted)}
 [hidden]{display:none!important}
-header{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line)}
-.top{display:flex;align-items:center;gap:10px;padding:16px 0 10px}
-.top h1{font-size:20px}
-#brandMark{display:flex}#brandMark svg{width:22px;height:22px}
-nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
-nav a{flex:none;text-decoration:none;padding:8px 12px;border-bottom:2px solid transparent;color:var(--muted);font-weight:500;font-size:14px;white-space:nowrap}
-nav a:hover{color:var(--ink)}
-nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
 .panel-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 .panel-head h2{font-size:24px}
 .panel-head p{margin:4px 0 0;max-width:62ch}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-</head>
-<body>
-<header>
-  <div class="wrap">
-    <div class="top"><span id="brandMark" aria-hidden="true"></span><h1 id="brandName">Brand hub</h1></div>
-    <nav id="main" aria-label="Sections"><a href="#logos" aria-current="page">Logos</a><a href="#colors">Colors</a><a href="#type">Typography</a><a href="#icons">Icons</a><a href="#avatars">Avatars</a><a href="#assets">Assets</a><a href="#design">DESIGN.md</a></nav>
-  </div>
-</header>
-<main class="wrap" style="padding-top:24px;padding-bottom:64px">
 <style>
 .hub-note{font-size:13.5px;margin:0 0 18px;max-width:70ch;color:var(--muted)}
 .chipsel{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 16px}
@@ -106,12 +90,77 @@ nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
 .ac .ap.svg{padding:20%;box-sizing:border-box;aspect-ratio:1;object-fit:contain;background:repeating-conic-gradient(#e9e9e9 0 25%,#fff 0 50%) 0 0/16px 16px}
 .ac .am{padding:10px 12px;display:grid;gap:8px}
 .ac small{color:var(--muted);font-size:12px}.ac small b,.ac small span{display:block}.ac small b{color:var(--ink);font-size:13.5px;font-weight:600}
-.dmhow{margin:0 0 16px;padding-left:18px;font-size:13.5px;color:var(--muted);display:grid;gap:4px}.dmhow b{color:var(--ink);font-weight:600}
+.lprev.lhint{display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}.lprev.lhint p{max-width:26ch;margin:0;font-size:13.5px}
+.kit{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:28px}
+.kitcard{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:20px;display:flex;flex-direction:column;align-items:start;gap:10px}
+.kitcard p{margin:0;font-size:13.5px}.kittitle{font-weight:600;font-size:16px}.kitcard .primary{margin-top:auto}
+.act.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);padding:8px 16px}.act.primary:hover{color:var(--on-accent);opacity:.88}.act.primary:disabled{opacity:.5;cursor:wait}
+.kitsteps{margin:0 0 28px;padding-left:20px;font-size:14px;display:grid;gap:6px;max-width:72ch}.kitsteps b{font-weight:600}
 .dm{margin:0;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:18px;font:400 12.5px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;max-height:70vh;overflow:auto}
 .ic{border:1px solid var(--line);border-radius:10px;padding:18px 14px;background:var(--card);display:grid;gap:10px;justify-items:center;text-align:center}
 .ic svg{width:96px;height:96px}.ic small{color:var(--muted);font-size:12.5px}.ic .acts{justify-content:center}
 </style>
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
 <div id="toast" role="status" aria-live="polite"></div>
+<aside id="rail">
+<a href="#home" class="identity"><span id="brandMark" aria-hidden="true"></span><span><b id="brandName">Brand hub</b><small>Brand guidelines</small></span></a>
+<button id="menu" type="button" aria-expanded="false" aria-controls="drawer">Menu ☰</button>
+<div id="drawer">
+<button id="search" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15L21 21"/></svg>Search<kbd>⌘ K</kbd></button>
+<nav id="main" aria-label="Sections"></nav>
+<div class="below"><button id="library" type="button">Quick downloads ↓</button></div>
+</div>
+</aside>
+<dialog id="finder" aria-label="Search"><input type="search" placeholder="Search guidelines…" aria-label="Search guidelines"><div id="results"></div><button id="close" type="button">Close</button></dialog>
+<main>
+<section id="p-home" class="panel"></section>
+
+<section id="p-messaging" class="panel" hidden>
+  <div class="panel-head"><div><h2 id="mHead">Alignment</h2><p class="muted" id="mLede">Whether every channel tells the same story as Mission &amp; core. Paste your copy below, then run a check.</p></div>
+    <span class="m-status muted" id="mStatus" role="status"></span></div>
+  <div class="m-ov" id="mAlign">
+    <div class="card m-score">
+      <svg class="m-gauge" viewBox="0 0 200 112" role="img" aria-labelledby="gaugeLabel">
+        <title id="gaugeLabel">Alignment score, not checked yet</title>
+        <path class="track" d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke-width="14" stroke-linecap="round"/>
+        <path id="arc" d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke-width="14" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" stroke="var(--muted)" style="transition:stroke-dasharray .6s"/>
+        <text id="gaugeNum" x="100" y="96" text-anchor="middle" font-size="40">–</text>
+      </svg>
+      <div class="m-scale"><span>0 scattered</span><span>50 drifting</span><span>100 locked in</span></div>
+      <div class="m-verdict" id="verdict">Not checked yet</div>
+      <div class="m-dims" id="dims"></div>
+      <button class="m-btn" type="button" id="run" disabled>Check alignment</button>
+      <p class="m-note muted" id="runNote" role="status"></p>
+      <div id="mPaste" hidden>
+        <label class="lab" for="mPrompt">1. The prompt, if it did not copy</label>
+        <textarea id="mPrompt" rows="3" readonly spellcheck="false"></textarea>
+        <label class="lab" for="mReply">2. Paste the reply</label>
+        <textarea id="mReply" rows="4" spellcheck="false" placeholder='{"overall": …}'></textarea>
+        <button class="act" type="button" id="mApply">Show the result</button>
+      </div>
+    </div>
+    <div class="card m-find">
+      <div class="m-title">What your channels say together</div>
+      <div id="findings"></div>
+    </div>
+  </div>
+  <div class="hsec" id="mChansSec"><h3>Channels</h3><p>How many fields are filled, and how well each channel reflects Mission &amp; core after a check. Pick one to edit its copy.</p>
+    <div class="m-chans" id="chans"></div></div>
+  <div class="hsec" id="mEditor"><h3 id="mEditorHead">Channel copy</h3><p id="mHint"></p>
+    <div class="chipsel" id="mTabs" role="group" aria-label="Channels"></div>
+    <div id="mPanels"></div>
+    <div class="m-tools">
+      <button class="act" type="button" id="copyAll">Copy everything as text</button>
+      <button class="act" type="button" id="mExport">Copy for brand.config.js</button>
+      <button class="act" type="button" id="mReset" hidden></button>
+    </div></div>
+  <div class="hsec"><h3>One-liners, side by side</h3><p>Every short field you have filled in, stacked so you can read them against each other.</p>
+    <div id="lines"></div></div>
+  <div class="hsec"><h3>Shared vocabulary</h3><p>Words and phrases that show up in more than one channel, counted as you type. A term in every channel is one your message is built on.</p>
+    <div class="m-chips" id="vocab"></div></div>
+</section>
 <div id="meas" aria-hidden="true" style="position:absolute;left:-9999px;top:0;white-space:pre;visibility:hidden"></div>
 
 <section id="p-logos" class="panel">
@@ -130,6 +179,8 @@ nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
   <div class="hsec"><div class="panel-head"><div><h3>Colors + Gradients</h3><p class="muted" id="cgNote"></p></div>
     <div class="chipsel" style="margin:0"><span class="lab">Size</span><div class="seg" id="cgSize"></div></div></div>
     <div class="cggrid" id="grads"></div></div>
+  <div class="hsec" id="bgSec" hidden><h3>Backgrounds</h3><p>Background images from the brand guide, such as gradients and textures. Copy one as PNG, or download the original.</p>
+    <div class="agrid" id="bgGrid"></div></div>
 </section>
 
 <section id="p-type" class="panel" hidden>
@@ -167,18 +218,24 @@ nav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
   <div class="agrid" id="asGrid"></div>
 </section>
 
-<section id="p-design" class="panel" hidden>
-  <div class="panel-head"><div><h2>DESIGN.md</h2><p class="muted">The brand's technical specs in one file, for developers and AI coding tools.</p></div>
-    <div class="acts"><button class="act" type="button" id="dmCopy">Copy</button><button class="act" type="button" id="dmDl">Download DESIGN.md</button></div></div>
-  <ul class="dmhow">
-    <li><b>Developers:</b> add it to the repo root and paste the CSS variables into the stylesheet.</li>
-    <li><b>AI tools:</b> add "Follow DESIGN.md" to CLAUDE.md or AGENTS.md.</li>
-  </ul>
-  <pre class="dm" id="dmOut"></pre>
+<section id="p-ai-kit" class="panel" hidden>
+  <div class="panel-head"><div><h2>AI kit</h2><p class="muted">The brand, ready for an AI tool, so what it writes and designs comes out on brand. Set it up once in the tool you already use. It runs on your own subscription, and nothing here is sent anywhere.</p></div></div>
+  <div class="kit">
+    <div class="kitcard"><div class="kittitle">Copy brand brief</div><p class="muted">One block of text: who the brand is, its voice, colors, type, and logo rules, ending with the logomark as SVG code. Paste it into any chat.</p><button class="act primary" type="button" id="kitCopy">Copy brand brief</button></div>
+    <div class="kitcard"><div class="kittitle">Download AI kit</div><p class="muted">A zip with the brief, the colors and type as tokens, and every logo in every approved color. Upload it to a project as knowledge.</p><button class="act primary" type="button" id="kitDl">Download AI kit</button><p class="muted" id="kitDlNote" hidden>Downloads are not available in this view. Open the hub in a browser to download the kit.</p></div>
+  </div>
+  <h3>How to use it</h3>
+  <ol class="kitsteps" id="kitSteps"></ol>
+  <h3>What the brief says</h3>
+  <pre class="dm" id="kitOut" tabindex="0" role="region" aria-label="The brand brief"></pre>
 </section>
 
+<dialog id="files" aria-labelledby="filesTitle"><div class="dialogtop"><h2 id="filesTitle">Quick downloads</h2><button class="dismiss" type="button" aria-label="Close quick downloads">×</button></div><div class="chipsel" id="fileTabs" role="group" aria-label="File type"></div><div id="downloads"></div></dialog>
+<dialog id="viewer" aria-labelledby="photoName"><div class="dialogtop"><b id="photoName"></b><button class="dismiss" type="button" aria-label="Close viewer">×</button></div><img id="photo" alt=""><div class="dialogtop"><div><button id="prev" type="button" aria-label="Previous image">←</button><button id="next" type="button" aria-label="Next image">→</button></div><span id="counter"></span><a download id="original">Download ↓</a></div></dialog>
 </main>
 <script src="brand.config.js"></script>
+<script src="guide.js"></script>
+<script src="messaging.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
