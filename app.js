@@ -37,6 +37,8 @@
 
   /* ---------- helpers ---------- */
   var SHORT = {};
+  // A color is named by the palette, else by its scale step ('Tomato 700'), else shown as its hex.
+  (B.scales || []).forEach(function (s) { (s.steps || []).forEach(function (st) { var k = String(st[1]).toUpperCase(); if (!SHORT[k]) SHORT[k] = s.name + ' ' + (/^\d+$/.test(st[0]) ? st[0] : String(st[0]).charAt(0).toUpperCase() + String(st[0]).slice(1)); }); });
   B.palette.forEach(function (p) { SHORT[p.hex.toUpperCase()] = p.short || p.name; });
   function nm(h) { return SHORT[h.toUpperCase()] || h; }
   function slug(s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
@@ -90,6 +92,12 @@
     }).then(function () { toast('Saved ' + name); }, function (e) { toast(e && e.code === 'declined' ? 'Download cancelled.' : e && e.code === 'unavailable' ? 'Downloads are not available in this view. Open the hub in a browser to download.' : e && e.message === 'logos' ? 'Some logo files did not load, so the kit was not made. Reload the page and try again.' : 'Could not save the file.'); });
   }
   function act(label, fn) { var b = el('button', 'act', label); b.type = 'button'; b.addEventListener('click', fn); return b; }
+  // A copy button shown as the copy symbol (two overlapping squares), named for screen readers by what it copies.
+  var COPY_SVG = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5"/></svg>';
+  function copyAct(text, what) {
+    var b = el('button', 'act act-ic'); b.type = 'button'; b.innerHTML = COPY_SVG; b.title = 'Copy'; b.setAttribute('aria-label', 'Copy ' + what);
+    b.addEventListener('click', function () { copyText(text, what); }); return b;
+  }
   function seg(id, cur, fn) {
     var box = $(id);
     function paint(v) { box.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === String(v))); }); }
@@ -275,8 +283,6 @@
   var SIZES = B.imageSizes || [{ name: 'Square', width: 1080, height: 1080 }], cgSize = SIZES[0];
   var CG = B.palette.map(function (p) { return { name: p.name, sub: p.hex, file: 'color-' + slug(p.short || p.name), css: p.hex, from: p.hex, to: p.hex, angle: 90 }; })
     .concat((B.gradients || []).map(function (g) { var a = g.angle == null ? 90 : g.angle; return { name: g.name, sub: g.from + ' to ' + g.to, file: 'gradient-' + slug(g.name), css: 'linear-gradient(' + a + 'deg, ' + g.from + ', ' + g.to + ')', from: g.from, to: g.to, angle: a }; }));
-  // A brand with no gradients gets a plain Colors heading.
-  if (!(B.gradients || []).length) $('cgTitle').textContent = 'Colors';
   function cgPng(c) {
     var w = cgSize.width, h = cgSize.height;
     return new Promise(function (res, rej) {
@@ -857,9 +863,9 @@
     var name = nm(p[1]) + ' on ' + nm(p[0]), file = B.slug + '-avatar-' + slug(name) + '.svg';
     return { name: name, file: file, download: function () { if (avatarPairs().indexOf(p) < 0) { toast('The selected avatar mark is not used on this pair. Pick another mark on the Avatars section.'); return; } ready.then(function () { save(file, iconSvg(p)); }, function () { toast('Could not load the logo files.'); }); } };
   });
-  var msg = window.mountMessaging && window.mountMessaging({ B: B, $: $, el: el, act: act, toast: toast, copyText: copyText, save: save });
+  var msg = window.mountMessaging && window.mountMessaging({ B: B, $: $, el: el, act: act, copyAct: copyAct, toast: toast, copyText: copyText, save: save });
   if (msg) extra.Files = extra.Files.concat(msg.files); else dropPage('messaging');
-  window.mountGuide({ pages: PAGES, copy: copyText, fit: fit, ready: ready, extra: extra });
+  window.mountGuide({ pages: PAGES, copy: copyText, copyAct: copyAct, fit: fit, ready: ready, extra: extra });
   // Big titles shrink until their longest word fits, so a wide title font never breaks a word across lines.
   function fitTitles() {
     // A title can widen to fit a long word, so the width it gets while words may still break is the space it really has.

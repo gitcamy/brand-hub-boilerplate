@@ -39,7 +39,7 @@ function artwork(colors, index) {
 
 // Builds the cover, the chapter openings, the side navigation, search and the Quick downloads dialog.
 // pages: the section ids app.js kept, in order. extra: generated downloads by group, each { name, file, download() }.
-window.mountGuide = function({pages,copy,fit,ready,extra={}}){
+window.mountGuide = function({pages,copy,copyAct,fit,ready,extra={}}){
   const B=window.BRAND, g=B.guide||{}, by=id=>document.getElementById(id)
   const make=(tag,cls,label)=>{
     const node=document.createElement(tag)
@@ -63,8 +63,7 @@ window.mountGuide = function({pages,copy,fit,ready,extra={}}){
     panel.append(make('h2','',item.heading||item.title))
     for(const [label,line] of item.rows||[]){
       const row=make('div','line')
-      const btn=make('button','act','Copy')
-      btn.onclick=()=>copy(line,label)
+      const btn=copyAct(line,label)
       row.append(make('small','',label),make('span','',line),btn);panel.append(row)
     }
     if(item.principles?.length){

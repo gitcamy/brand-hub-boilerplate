@@ -38,6 +38,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .acts{display:flex;flex-wrap:wrap;gap:6px}
 .act{border:1px solid var(--line);background:transparent;border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:500}
 .act:hover{border-color:var(--accent);color:var(--accent)}
+.act-ic{display:inline-grid;place-items:center;padding:5px 8px;line-height:0}
 .act[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .hsec{margin-top:36px}.hsec>h3{font-size:19px;margin-bottom:4px}.hsec>p{margin:0 0 14px;font-size:13.5px;color:var(--muted);max-width:70ch}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--accent);color:var(--on-accent);font-weight:600;font-size:13.5px;padding:8px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:90vw;text-align:center}
@@ -160,7 +161,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <div id="lines"></div></div>
   <div id="mRead" hidden>
     <div class="card m-lead" id="mLead"></div>
-    <div class="hsec"><h3>On each channel</h3><p id="mCardsNote">The exact words each channel uses. Copy them as they are.</p>
+    <div class="hsec"><h3>Voice</h3><p id="mCardsNote">The exact words each channel uses.</p>
       <div class="m-cards" id="mCards"></div></div>
   </div>
   <div class="hsec"><h3>Shared vocabulary</h3><p>Words and phrases that show up in more than one channel. A term in every channel is one the message is built on.</p>
@@ -183,10 +184,10 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div class="pal" id="pal"></div>
   <div class="hsec"><h3>Scales</h3><p>Tints and shades of each brand color.</p><div class="scwrap"><div class="scales" id="scales"></div></div></div>
   <div class="hsec"><h3>Approved combinations</h3><p>Text and background pairs approved for use, with their contrast ratio.</p><div class="tiles" id="combos"></div></div>
-  <div class="hsec"><div class="panel-head"><div><h3 id="cgTitle">Colors + Gradients</h3><p class="muted" id="cgNote"></p></div>
+  <div class="hsec"><div class="panel-head"><div><h3 id="cgTitle">Backgrounds</h3><p class="muted" id="cgNote"></p></div>
     <div class="chipsel" style="margin:0"><span class="lab">Size</span><div class="seg" id="cgSize"></div></div></div>
     <div class="cggrid" id="grads"></div></div>
-  <div class="hsec" id="bgSec" hidden><h3>Backgrounds</h3><p>Background images from the brand guide, such as gradients and textures. Copy one as PNG, or download the original.</p>
+  <div class="hsec" id="bgSec" hidden><h3>Background images</h3><p>Background images from the brand guide, such as gradients and textures. Copy one as PNG, or download the original.</p>
     <div class="agrid" id="bgGrid"></div></div>
 </section>
 
