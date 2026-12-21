@@ -70,6 +70,14 @@ The first time:
 6. `npm run deploy`
 7. Import each brand with `--remote`.
 
-After that, `npm run deploy` publishes changes to the hub or the app for every brand at once.
+After that, every merge to `main` that touches the hub or `app/` deploys on its own (`.github/workflows/deploy.yml`):
+it applies any new database migrations, then deploys. It needs two repository secrets in GitHub (Settings, Secrets and
+variables, Actions):
+
+- `CLOUDFLARE_API_TOKEN`: a Cloudflare API token from the "Edit Cloudflare Workers" template, with D1 Edit added.
+- `CLOUDFLARE_ACCOUNT_ID`: the account id, shown by `npx wrangler whoami`.
+
+To deploy without a merge, run the Deploy workflow from the Actions tab, or `npm run deploy` here. A deploy publishes
+the hub's code for every brand; a brand's own settings and files change only when you import it again with `--remote`.
 
 Changing `SECRET` signs everyone out and voids every brand's codes. Changing `OWNER_CODE` signs the owner out.
