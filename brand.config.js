@@ -152,6 +152,7 @@ window.BRAND = {
   // The icon set in the Icons section: single-color SVG icons with a viewBox, recolored in any palette color like the logos.
   // Put them in icons/. Each item is { file, name }. Leave items empty to hide the Icons section.
   iconSet: {
+    // title (optional) renames the section, such as 'Illustrations'; heading (optional) sets the title under its photo.
     pngSize: 1024,
     items: [],
   },
@@ -159,6 +160,10 @@ window.BRAND = {
   // Backgrounds (optional): images from the guide that sit behind content, such as gradients and textures, as { name, file }
   // in assets/. They show in the Color section, under the color and gradient images, rather than with the imagery.
   backgrounds: [],
+
+  // Full-color logos (optional): lockups, stickers and other logo files from the guide that come in fixed colors, as
+  // { name, file } in assets/. They show in the Logo section, under the logos you can recolor, not with the imagery.
+  lockups: [],
 
   // The Assets section: the brand's own files, such as stock photos, or illustrations. Put them in assets/.
   // title names the section. Each item is { file, name, category, credit }; only file is required.
