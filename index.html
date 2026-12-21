@@ -94,7 +94,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .kitcard{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:20px;display:flex;flex-direction:column;align-items:start;gap:10px}
 .kitcard p{margin:0;font-size:13.5px}.kittitle{font-weight:600;font-size:16px}.kitcard .primary{margin-top:auto}
 .act.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);padding:8px 16px}.act.primary:hover{color:var(--on-accent);opacity:.88}.act.primary:disabled{opacity:.5;cursor:wait}
-.kitsteps{margin:0 0 28px;padding-left:20px;font-size:14px;display:grid;gap:6px;max-width:72ch}.kitsteps b{font-weight:600}
+.kitmore summary{cursor:pointer;font-size:14px;color:var(--muted);margin-bottom:12px}.kitmore summary:hover{color:var(--ink)}
 .dm{margin:0;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:18px;font:400 12.5px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;max-height:70vh;overflow:auto}
 .ic{border:1px solid var(--line);border-radius:10px;padding:18px 14px;background:var(--card);display:grid;gap:10px;justify-items:center;text-align:center}
 .ic svg{width:96px;height:96px}.ic small{color:var(--muted);font-size:12.5px}.ic .acts{justify-content:center}
@@ -220,15 +220,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 </section>
 
 <section id="p-ai-kit" class="panel" hidden>
-  <div class="panel-head"><div><h2>AI kit</h2><p class="muted">The brand, ready for an AI tool, so what it writes and designs comes out on brand. Set it up once in the tool you already use. It runs on your own subscription, and nothing here is sent anywhere.</p></div></div>
+  <div class="panel-head"><div><h2>AI kit</h2><p class="muted">Give your AI tool the brand, so what it makes looks and sounds right.</p></div></div>
   <div class="kit">
-    <div class="kitcard"><div class="kittitle">Copy brand brief</div><p class="muted">One block of text: who the brand is, its voice, colors, type, and logo rules, ending with the logomark as SVG code. Paste it into any chat.</p><button class="act primary" type="button" id="kitCopy">Copy brand brief</button></div>
-    <div class="kitcard"><div class="kittitle">Download AI kit</div><p class="muted">A zip with the brief, the colors and type as tokens, and every logo in every approved color. Upload it to a project as knowledge.</p><button class="act primary" type="button" id="kitDl">Download AI kit</button><p class="muted" id="kitDlNote" hidden>Downloads are not available in this view. Open the hub in a browser to download the kit.</p></div>
+    <div class="kitcard"><div class="kittitle">Quick</div><p class="muted">Copy the brief and paste it into any chat.</p><button class="act primary" type="button" id="kitCopy">Copy brief</button></div>
+    <div class="kitcard"><div class="kittitle">Best</div><p class="muted">Download the kit and add it to a Claude or ChatGPT project.</p><button class="act primary" type="button" id="kitDl">Download kit</button><p class="muted" id="kitDlNote" hidden>Open the hub in a browser to download the kit.</p></div>
   </div>
-  <h3>How to use it</h3>
-  <ol class="kitsteps" id="kitSteps"></ol>
-  <h3>What the brief says</h3>
-  <pre class="dm" id="kitOut" tabindex="0" role="region" aria-label="The brand brief"></pre>
+  <details class="kitmore"><summary>See what the brief says</summary><pre class="dm" id="kitOut" tabindex="0" role="region" aria-label="The brand brief"></pre></details>
 </section>
 
 <dialog id="files" aria-labelledby="filesTitle"><div class="dialogtop"><h2 id="filesTitle">Quick downloads</h2><button class="dismiss" type="button" aria-label="Close quick downloads">×</button></div><div class="chipsel" id="fileTabs" role="group" aria-label="File type"></div><div id="downloads"></div></dialog>

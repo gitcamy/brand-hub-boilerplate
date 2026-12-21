@@ -764,7 +764,6 @@
     $('kitOut').textContent = brief('preview');
     $('kitCopy').disabled = false;
   }
-  KIT_STEPS.forEach(function (st) { var li = el('li'); li.append(el('b', null, st[0] + '.'), ' ' + st[1]); $('kitSteps').append(li); });
   $('kitOut').textContent = brief('preview');
   $('kitCopy').disabled = true;
   $('kitCopy').addEventListener('click', function () { copyText(KIT_COPY || brief('copy'), 'the brand brief'); });
