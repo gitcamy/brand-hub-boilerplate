@@ -147,6 +147,16 @@
     });
   }
   function logoSvg(L, c) { return '<svg xmlns="http://www.w3.org/2000/svg" width="' + L.vb[2] + '" height="' + L.vb[3] + '" viewBox="' + L.vb.join(' ') + '" fill="' + c + '"' + (L.sr ? ' shape-rendering="' + L.sr + '"' : '') + '>' + L.inner + '</svg>'; }
+  // A mark centered on a rounded square, like the menu's badge: the browser tab's icon.
+  function badgeSvg(L, bg, c) {
+    var S = 64, k = S * 0.6 / Math.max(L.vb[2], L.vb[3]), tx = (S - L.vb[2] * k) / 2 - L.vb[0] * k, ty = (S - L.vb[3] * k) / 2 - L.vb[1] * k;
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + S + '" height="' + S + '" viewBox="0 0 ' + S + ' ' + S + '"><rect width="' + S + '" height="' + S + '" rx="14" fill="' + bg + '"/><g transform="translate(' + tx.toFixed(2) + ' ' + ty.toFixed(2) + ') scale(' + k.toFixed(4) + ')" fill="' + c + '"' + (L.sr ? ' shape-rendering="' + L.sr + '"' : '') + '>' + L.inner + '</g></svg>';
+  }
+  function setFavicon(svg) {
+    var link = document.querySelector('link[rel="icon"]');
+    if (!link) { link = el('link'); link.rel = 'icon'; document.head.append(link); }
+    link.type = 'image/svg+xml'; link.href = 'data:image/svg+xml,' + encodeURIComponent(svg);
+  }
   function lsize(L) { var pw = logoPx * L.pngScale; if (L.grid) pw = Math.round(pw / L.grid) * L.grid; pw = Math.round(pw); return [pw, Math.round(pw * L.vb[3] / L.vb[2])]; }
   function lname(L, c, ext) { return B.slug + '-' + L.id + '-' + slug(nm(c)) + '.' + ext; }
   // Some marks only read right on one side: a badge with its art cut out of a filled circle reads as a negative on a
@@ -877,6 +887,8 @@
     if (mk) $('brandMark').innerHTML = st ? stickerSvg(stickerMark(), st) : logoSvg(mk, B.ui.onAccent);
     // A sticker is already a whole logo on its own circle, so it fills the tile instead of sitting small inside it.
     $('brandMark').classList.toggle('sticker', !!(mk && st));
+    // The browser tab shows the same mark, on its badge.
+    if (mk) setFavicon(st ? stickerSvg(stickerMark(), st) : badgeSvg(mk, B.ui.accent, B.ui.onAccent));
     // The cover shows the wordmark on its own, in white. Without one, it shows the brand name as text, with no mark.
     var wm = LOGOS.filter(function (x) { return x.id === 'wordmark'; })[0] || LOGOS.filter(function (x) { return /wordmark/i.test(x.id + ' ' + x.n); })[0];
     var lock = document.querySelector('#p-home .lockup');

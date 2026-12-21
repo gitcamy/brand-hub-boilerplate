@@ -61,16 +61,16 @@ async function brand(req, env, url, slug, rest) {
     const form = await formOf(req);
     if (!form) return text('Bad request', 400);
     const key = 'b:' + slug + ':' + ip(req);
-    if (!(await attempt(env, key))) return html(codePage({ action: base + 'unlock', error: 'Too many tries. Wait 15 minutes, then try again.' }), 429);
-    const code = normalize(form.get('code'));
     const b = await getBrand(env, slug);
+    if (!(await attempt(env, key))) return html(codePage({ action: base + 'unlock', error: 'Too many tries. Wait 15 minutes, then try again.', look: await brandLook(env, b) }), 429);
+    const code = normalize(form.get('code'));
     let role = null;
     if (b && code) {
       const h = await hmac(env, 'code:' + b.id, code);
       if (b.edit_hash && same(h, b.edit_hash)) role = 'edit';
       else if (b.view_hash && same(h, b.view_hash)) role = 'view';
     }
-    if (!role) return html(codePage({ action: base + 'unlock', error: 'That code did not work. Check it and try again.' }), 401);
+    if (!role) return html(codePage({ action: base + 'unlock', error: 'That code did not work. Check it and try again.', look: await brandLook(env, b) }), 401);
     await refund(env, key);
     const token = await sign(env, { k: 'brand', s: slug, r: role, v: role === 'edit' ? b.edit_rev : b.view_rev, e: now() + MONTH });
     return redirect(base, cookie(url, 'hub_brand', token, base, MONTH));
@@ -84,8 +84,13 @@ async function brand(req, env, url, slug, rest) {
 
   const b = await getBrand(env, slug);
   const role = b ? await access(env, req, b) : null;
-  // A brand that does not exist gets the same code page as a locked one, so links cannot be used to find out which brands exist.
-  if (!role) return rest === '' ? html(codePage({ action: base + 'unlock' }), 401) : notFound();
+  // The code page is set in the brand's colors, font and logo. A brand that does not exist gets the plain code page.
+  if (!role) {
+    if (rest === '') return html(codePage({ action: base + 'unlock', look: await brandLook(env, b) }), 401);
+    // The code page's font files are the only brand files served before a code is entered.
+    if (b && (lookFont(parse(b.config))?.faces || []).some((f) => f.file === rest)) return brandFile(req, env, b, rest);
+    return notFound();
+  }
 
   if (rest === '') return hubPage(env, url, b, role);
   if (rest === 'brand.config.js') {
@@ -119,6 +124,67 @@ async function hubPage(env, url, b, role) {
     // Only the hub's own script files run: no inline script, no javascript: links, even from a brand's SVGs.
     'content-security-policy': "script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'",
   } });
+}
+
+/* ---------- the code page's look ---------- */
+
+// What the code page shows of a brand: its name, its hub colors (ui), the hub's font and a logo. null for no brand.
+async function brandLook(env, b) {
+  if (!b) return null;
+  const c = parse(b.config), ui = c.ui || {};
+  const look = { name: c.name || b.name, colors: { background: ui.background, surface: ui.surface, text: ui.text, muted: ui.muted }, font: lookFont(c), logo: null };
+  const L = lookLogo(c);
+  if (L) {
+    const obj = await env.FILES.get(b.id + '/' + L.file);
+    const svg = obj ? await obj.text() : '';
+    const vb = (svg.match(/<svg\b[^>]*\sviewBox=["']([^"']+)["']/i) || [])[1];
+    const [, , w, h] = String(vb || '').trim().split(/[\s,]+/).map(Number);
+    if (w > 0 && h > 0) {
+      // Painted in the text color through a mask, so it is recolored like the hub's logos and the SVG never runs as markup.
+      // A long wordmark sits at about 34px tall, a square mark at 56px.
+      const r = w / h, height = Math.round(Math.min(56, Math.max(28, 240 / r)));
+      look.logo = { uri: 'data:image/svg+xml;base64,' + b64(enc.encode(svg)), width: Math.round(Math.min(280, height * r)), height };
+    }
+  }
+  return look;
+}
+// The font the hub's own text uses (ui.font, or the main font): the weight nearest 400 for text, and the heaviest up to
+// 600 for the heading, as the hub picks. Names and file paths are checked, since they go into the page's CSS.
+function lookFont(c) {
+  const fonts = [c.font].concat(c.additionalFonts || []).filter((f) => f && typeof f === 'object' && f.files);
+  const f = fonts.find((x) => x.family === (c.ui || {}).font) || fonts[0];
+  if (!f || typeof f.family !== 'string' || !/^[\w .-]{1,60}$/.test(f.family)) return null;
+  const ok = Object.keys(f.files).map(Number).filter((w) => w >= 100 && w <= 900 && typeof f.files[w] === 'string' && /^fonts\/[a-zA-Z0-9_.-]+$/.test(f.files[w])).sort((a, b) => a - b);
+  if (!ok.length) return null;
+  const text = ok.filter((w) => w <= 400).pop() || ok[0], head = ok.filter((w) => w <= 600).pop() || ok[0];
+  return {
+    family: f.family,
+    fallback: typeof f.fallback === 'string' && /^[\w ,"-]{1,120}$/.test(f.fallback) ? f.fallback : 'system-ui,sans-serif',
+    features: typeof f.features === 'string' && /^[\w ,"]{1,120}$/.test(f.features) ? f.features : 'normal',
+    headWeight: head,
+    faces: [...new Set([text, head])].map((w) => ({ weight: w, file: f.files[w] })),
+  };
+}
+// The logo at the top of the code page: the combination mark, or the first logo that reads right in the text color on the
+// page's background (a logo with a dark-background version switches to it on a dark page, as in the hub).
+function lookLogo(c) {
+  const logos = (Array.isArray(c.logos) ? c.logos : []).filter((L) => L && typeof L.file === 'string' && /^logos\/[a-zA-Z0-9_.-]+\.svg$/i.test(L.file));
+  const ui = c.ui || {}, bg = ui.background, ink = ui.text;
+  if (!HEX6.test(bg || '') || !HEX6.test(ink || '')) return logos[0] || null;
+  const byId = (id) => logos.find((L) => L.id === id);
+  const side = (L) => (L.background === 'light' || L.background === 'dark' ? L.background : L.dark ? 'dark' : L.inverse && byId(L.inverse) ? 'light' : '');
+  const fits = (L) => { const s = side(L); return !s || (s === 'light' ? lum(bg) > lum(ink) : lum(bg) < lum(ink)); };
+  const order = [byId('combomark')].concat(logos).filter((L) => L && !L.dark);
+  for (const L0 of order) {
+    const L = L0.inverse && byId(L0.inverse) && lum(bg) < lum(ink) ? byId(L0.inverse) : L0;
+    if (fits(L)) return L;
+  }
+  return null;
+}
+const HEX6 = /^#[0-9a-f]{6}$/i;
+function lum(h) {
+  return [1, 3, 5].map((i) => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; })
+    .reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
 }
 
 /* ---------- the live site ---------- */
@@ -337,6 +403,7 @@ function cookies(req) {
 function cookie(url, name, value, path, maxAge) {
   return name + '=' + value + '; Path=' + path + '; Max-Age=' + maxAge + '; HttpOnly; SameSite=Lax' + (url.protocol === 'https:' ? '; Secure' : '');
 }
+function b64(bytes) { let s = ''; for (const b of bytes) s += String.fromCharCode(b); return btoa(s); }
 function b64url(bytes) { let s = ''; for (const b of bytes) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 function unb64url(s) { const raw = atob(s.replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(raw, (c) => c.charCodeAt(0)); }
 
@@ -351,7 +418,8 @@ function html(body, status = 200) {
   return new Response(body, { status, headers: {
     'content-type': 'text/html; charset=utf-8',
     'cache-control': 'no-store',
-    'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+    // img-src data: for the tab icon and the brand's logo; font-src 'self' for the brand's font on its code page.
+    'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
   } });
 }
 function json(data, status = 200) { return new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'private, no-store' } }); }

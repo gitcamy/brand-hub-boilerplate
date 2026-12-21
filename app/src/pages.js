@@ -50,22 +50,54 @@ document.addEventListener('click', function (e) {
 });
 </script>`;
 
-function page(title, body, extra = '') {
+// The app's own tab icon, on every page it makes (the code page, the owner's pages): the Megamind Labs swirl on its lime badge.
+// A brand's hub shows the brand's own mark instead (app.js sets it).
+const SWIRL = 'M226.178 0H113.089v18.848H75.393v18.848H37.696v37.697H18.848V94.24H0v113.09h18.848v37.696h18.848v18.848h18.848v18.848h37.697v18.848h94.24v-18.848h37.697v-18.848h18.848v-37.696h18.848v-94.241h-18.848v-18.848h-18.848V94.241H207.33V75.393h-94.241V94.24H94.241v18.848H75.393v75.392H94.24v18.849h18.848v18.848h56.544V207.33h18.848v-56.545h-37.696v37.696h-37.696v-56.544h18.848v-18.848h56.544v18.848h18.849v18.848h18.848v75.393H207.33v18.848h-18.849v18.848h-94.24v-18.848H75.393v-18.848H56.544V207.33H37.696v-94.241h18.848V75.393h18.849V56.544h37.696V37.696h94.241v18.848h37.696v18.849h18.848V94.24h18.848v37.696h18.848v113.089h-18.848v18.848h-18.848v37.696h-18.848v18.848h-18.824v18.849h37.696v-18.849h18.824V301.57h18.848v-18.848h18.848v-37.696h18.849V113.089h-18.849V75.393H301.57V56.544h-18.848V37.696h-18.848V18.848h-37.696z';
+const FAVICON = '<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-80 -80 500 500"><rect x="-80" y="-80" width="500" height="500" rx="110" fill="#E3F988"/><path shape-rendering="crispEdges" fill-rule="evenodd" d="' + SWIRL + '"/></svg>') + '">';
+
+function page(title, body, extra = '', head = '') {
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>${esc(title)}</title><style>${STYLE}</style></head><body>${body}${extra}</body></html>`;
+<meta name="robots" content="noindex"><title>${esc(title)}</title>${FAVICON}<style>${STYLE}</style>${head}</head><body>${body}${extra}</body></html>`;
 }
 
-// The code page for a brand, or for the owner's page. It never names the brand, so a link alone does not reveal it.
-export function codePage({ action, title = 'Brand hub', error = '' }) {
-  return page(title, `<main class="narrow"><form class="card" method="post" action="${esc(action)}">
-<h1>${esc(title)}</h1>
+// The brand's look for its code page: its hub colors, its font and its logo. Every value is checked before it goes into
+// the page's CSS (see brandLook in index.js), so a brand's settings cannot break out of the style block.
+const HEX = /^#[0-9a-f]{6}$/i;
+function lum(h) {
+  return [1, 3, 5].map((i) => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; })
+    .reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+}
+function brandStyle(look) {
+  const c = look.colors, css = [];
+  if (HEX.test(c.background) && HEX.test(c.surface) && HEX.test(c.text) && HEX.test(c.muted)) {
+    const dark = lum(c.background) < 0.2;
+    // Declared after the base style, so the brand's colors win over the light and dark defaults.
+    css.push(`:root{--paper:${c.background};--card:${c.surface};--ink:${c.text};--muted:${c.muted};--line:color-mix(in srgb,var(--ink) 14%,transparent);--field:color-mix(in srgb,var(--ink) 7%,var(--card));--bad:${dark ? '#FF7A7F' : '#B4232A'};color-scheme:${dark ? 'dark' : 'light'}}`,
+      'button:hover,.button:hover{background:color-mix(in srgb,var(--ink) 14%,var(--card))}.primary:hover{background:color-mix(in srgb,var(--ink) 82%,var(--card))}');
+  }
+  const f = look.font;
+  if (f) {
+    css.push(...f.faces.map((x) => `@font-face{font-family:"${f.family}";font-weight:${x.weight};font-style:normal;font-display:swap;src:url("${x.file}")}`),
+      `body{font-family:"${f.family}",${f.fallback};font-feature-settings:${f.features}}h1{font-weight:${f.headWeight}}`);
+  }
+  const L = look.logo;
+  if (L) css.push(`.logo{display:block;width:${L.width}px;height:${L.height}px;margin:0 0 28px;background:var(--ink);-webkit-mask:url(${L.uri}) left center/contain no-repeat;mask:url(${L.uri}) left center/contain no-repeat}`);
+  return css.length ? `<style>${css.join('\n')}</style>` : '';
+}
+
+// The code page for a brand, or for the owner's page. With look (a brand that exists), it is set in the brand's colors and
+// font, with its logo at the top. A link to a brand that does not exist gets the plain page.
+export function codePage({ action, title = 'Brand hub', error = '', look = null }) {
+  const logo = look && look.logo ? `<span class="logo" role="img" aria-label="${esc(look.name)}"></span>` : '';
+  return page(look ? look.name + ' brand hub' : title, `<main class="narrow">${logo}<form class="card" method="post" action="${esc(action)}">
+<h1>${esc(look ? (look.logo ? title : look.name) : title)}</h1>
 <p class="muted">Enter the code you were given to open this page.</p>
 <label for="code">Code</label>
 <input type="text" id="code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" required autofocus
   ${error ? 'aria-invalid="true" aria-describedby="error"' : ''} placeholder="XXXX-XXXX-XXXX">
 ${error ? `<p class="error" id="error" role="alert">${esc(error)}</p>` : ''}
 <button class="primary wide" type="submit">Open</button>
-</form></main>`);
+</form></main>`, '', look ? brandStyle(look) : '');
 }
 
 export function ownerPage(brands, origin) {
