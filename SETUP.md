@@ -100,6 +100,7 @@ Delete the example Inter Display files and `fonts/Inter-LICENSE.txt` unless the 
 
 - `iconSet.items`: single-color SVG icons from the guide or Figma (an iconography page), in `icons/`. Same rules as logos.
 - `assets.items`: images the guide treats as brand assets (photography, illustration, background textures), in `assets/`, with a `name` and a `category`. Resize photos and textures to at most 2400px on the long side and save them as JPG (quality about 85) or WebP, under about 1 MB each. A crop of a page render is acceptable for a texture, never for a logo or icon.
+- `lockups`: logo files the guide supplies in fixed colors (full-color lockups, stickers, a character), as `{ name, file }` in `assets/`. They show in the Logo section; keep `assets.items` for photos and illustrations.
 - `backgrounds`: background images the guide supplies (gradients, textures), as `{ name, file }` in `assets/`. They show in the Color section, not with the imagery.
 - Only use images the brand owns or is licensed for. If the repo will be public, ask before adding stock photos.
 - `avatars`: finished avatar or profile images the guide supplies, as `{ name, file }`. The hub also draws an avatar for each approved pair from the logo in `icon.logo`; list several logo ids in `avatarMarks` to offer a choice, or set `generateAvatars: false` if the guide does not allow deriving them.

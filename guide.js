@@ -50,8 +50,8 @@ window.mountGuide = function({pages,copy,fit,ready,extra={}}){
   const link=(target,label,cls)=>{
     const a=make('a',cls,label); a.href='#'+target; return a
   }
-  const names={home:'Introduction',messaging:B.messaging?.title||'Messaging',logos:'Logo',colors:'Color',type:'Typography',icons:'Icons',avatars:'Avatars',assets:B.assets?.title||'Imagery','ai-kit':'AI kit'}
-  const headings={'ai-kit':'Brand for AI tools',logos:'Logo files',colors:'Palette',type:'Typeface',icons:'Icon library',avatars:'Profile pictures',assets:'Gallery'}
+  const names={home:'Introduction',messaging:B.messaging?.title||'Messaging',logos:'Logo',colors:'Color',type:'Typography',icons:B.iconSet?.title||'Icons',avatars:'Avatars',assets:B.assets?.title||'Imagery','ai-kit':'AI kit'}
+  const headings={'ai-kit':'Brand for AI tools',logos:'Logo files',colors:'Palette',type:'Typeface',icons:B.iconSet?.heading||(B.iconSet?.title?B.iconSet.title:'Icon library'),avatars:'Profile pictures',assets:'Gallery'}
   const ids=['home',...pages]
   for(const item of g.chapters||[]){
     if(!/^[a-z][a-z0-9-]*$/.test(item.id)||Object.hasOwn(names,item.id)) continue
@@ -93,7 +93,7 @@ window.mountGuide = function({pages,copy,fit,ready,extra={}}){
 
   const nav=by('main'), entries=[], sections=[], art=[]
   const palette=B.palette.map(p=>p.hex)
-  const groups=Object.entries({Logos:B.logos,Icons:B.iconSet?.items,Avatars:[...(B.avatars||[]),...(extra.Avatars||[])],Backgrounds:B.backgrounds,Imagery:B.assets?.items,Files:[...(B.files||[]),...(extra.Files||[])]}).filter(([,items])=>items?.length)
+  const groups=Object.entries({Logos:[...(B.logos||[]),...(B.lockups||[])],[B.iconSet?.title||'Icons']:B.iconSet?.items,Avatars:[...(B.avatars||[]),...(extra.Avatars||[])],Backgrounds:B.backgrounds,Imagery:B.assets?.items,Files:[...(B.files||[]),...(extra.Files||[])]}).filter(([,items])=>items?.length)
   function showFiles(name,items){
     const target=by('downloads')
     target.replaceChildren()

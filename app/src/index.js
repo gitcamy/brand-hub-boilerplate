@@ -257,7 +257,7 @@ function referenced(B) {
   const refs = new Set(), add = (f) => { if (typeof f === 'string') refs.add(f); };
   Object.values((B.guide || {}).images || {}).forEach(add);
   [B.font].concat(B.additionalFonts || []).forEach((f) => Object.values((f && f.files) || {}).forEach(add));
-  [B.logos, (B.assets || {}).items, B.backgrounds, (B.iconSet || {}).items, B.avatars, B.files].forEach((list) => (Array.isArray(list) ? list : []).forEach((item) => add(item && item.file)));
+  [B.logos, (B.assets || {}).items, B.backgrounds, B.lockups, (B.iconSet || {}).items, B.avatars, B.files].forEach((list) => (Array.isArray(list) ? list : []).forEach((item) => add(item && item.file)));
   return refs;
 }
 function getBrand(env, slug) { return env.DB.prepare('SELECT * FROM brands WHERE slug = ?').bind(slug).first(); }
