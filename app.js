@@ -1,4 +1,4 @@
-/* Brand hub: messaging, logos, colors, type, icons, avatars, assets, AI kit. Everything is driven by window.BRAND (brand.config.js).
+/* Brand hub: messaging, logos, colors, type, icons, avatars, assets, brand kit. Everything is driven by window.BRAND (brand.config.js).
    guide.js builds the cover, chapter openings, navigation and downloads around these sections; messaging.js builds Messaging. */
 (function () {
   var B = window.BRAND;
@@ -13,7 +13,7 @@
   // The hub's controls are set in the text color. The accent is kept for the brand mark's badge and a few highlights.
   root.setProperty('--muted', B.ui.muted); root.setProperty('--badge', B.ui.accent); root.setProperty('--badge-text', B.ui.onAccent);
   // Every brand font is loaded here: the main font, then additionalFonts. ui.font (a family name) sets the hub's own text font.
-  var ALLFONTS = [{ family: B.font.family, fallback: B.font.fallback, files: B.font.files, weightNames: B.font.weightNames, features: B.font.features, metrics: B.font.metrics, main: true }].concat(B.additionalFonts || []);
+  var ALLFONTS = [{ family: B.font.family, fallback: B.font.fallback, files: B.font.files, weightNames: B.font.weightNames, features: B.font.features, metrics: B.font.metrics, use: B.font.use, main: true }].concat(B.additionalFonts || []);
   function fontByFamily(name) { return ALLFONTS.filter(function (f) { return f.family === name; })[0]; }
   var uiF = fontByFamily(B.ui.font) || ALLFONTS[0];
   root.setProperty('--brand-font', '"' + uiF.family + '", ' + (uiF.fallback || 'sans-serif'));
@@ -108,7 +108,7 @@
     paint(cur); return paint;
   }
   var HEXES = B.palette.map(function (p) { return p.hex; }); if (!HEXES.length) HEXES = [B.ui.text];
-  // The colors a logo may be used in: logoColors from the guide, or else every palette color. The Logo section and the AI kit both use this.
+  // The colors a logo may be used in: logoColors from the guide, or else every palette color. The Logo section and the brand kit both use this.
   var LOGO_COLORS = (Array.isArray(B.logoColors) && B.logoColors.length ? B.logoColors : HEXES).map(function (h) { return h.toUpperCase(); });
 
   /* ---------- sections ---------- */
@@ -249,7 +249,7 @@
     b.addEventListener('click', function () { copyText(fmt(p.hex)); }); $('pal').append(b);
   });
   $('pal').style.gridTemplateColumns = 'repeat(' + Math.min(B.palette.length, 6) + ',1fr)';
-  // UI colors (extra colors for the website or product) show as one more row, so every color in the AI kit's tokens is on this page.
+  // UI colors (extra colors for the website or product) show as one more row, so every color in the brand kit's tokens is on this page.
   var SHOWN_SCALES = (B.scales || []).concat((B.uiColors || []).length ? [{ name: 'UI', steps: B.uiColors.map(function (u) { return [u.name, u.hex]; }) }] : []);
   SHOWN_SCALES.forEach(function (s) {
     var row = el('div', 'srow'); row.style.gridTemplateColumns = '72px repeat(' + s.steps.length + ',1fr)'; row.append(el('span', 'nm', s.name));
@@ -305,7 +305,10 @@
     var box = el('div'), name = el('p', 'spec', f.family), gl = el('p', 'glyphs', f.glyphs || B.font.glyphs || '');
     name.style.fontFamily = gl.style.fontFamily = stack; name.style.fontWeight = w;
     name.style.fontFeatureSettings = (k === 0 && ROLES[0] && ROLES[0].features) || f.features || 'normal';
-    box.append(name, gl); $('specs').append(box);
+    box.append(name, gl);
+    // `use`: when to reach for this font, shown under its specimen. Most useful when a brand has more than one.
+    if (f.use) { var use = el('p', 'fontuse'); use.append(el('b', null, 'When to use'), el('span', null, f.use)); box.append(use); }
+    $('specs').append(box);
   });
   /* type tester: free text, a type role preset, and font, weight, size, tracking, leading controls */
   // Brand fonts: the main font, then any additionalFonts (loaded here). The Font field only shows when there is more than one.
@@ -545,11 +548,11 @@
   }
   if (!AITEMS.length && !(B.files || []).length) dropPage('assets');
 
-  /* ---------- AI kit: the brand for AI tools, as a brief to paste and a zip of files ----------
+  /* ---------- Brand kit (section id ai-kit): the brand for AI tools, as a brief to paste and a zip of files ----------
      Everything here is built from the same config the other sections use, so the kit cannot disagree with the hub.
      brief: optional guide text the rest of the config does not hold (who the brand is, voice register, logo rules).
      Anything the guide does not cover is left out of the brief, never filled in. */
-  var BR = B.brief || {}, KIT_ZIP = B.slug + '-ai-kit.zip', SVG_INLINE_MAX = 15000, SAVE_OK = true;
+  var BR = B.brief || {}, KIT_ZIP = B.slug + '-brand-kit.zip', SVG_INLINE_MAX = 15000, SAVE_OK = true;
   var KIT_STEPS = [
     ['Claude', 'Create a project, upload the kit files to the project knowledge, and paste the brand brief into the project instructions.'],
     ['ChatGPT', 'Create a custom GPT or a project, upload the kit files as knowledge, and paste the brand brief into the instructions.'],
@@ -612,6 +615,8 @@
     var families = [B.font.family].concat((B.additionalFonts || []).map(function (f) { return f.family; }));
     var intro = [B.font.note, BR.fontSource].filter(Boolean).map(function (t) { return String(t).trim(); }).join(' ');
     L.push(intro || ('Typeface' + (families.length > 1 ? 's: ' : ': ') + families.join(', ') + '.'));
+    var uses = [B.font].concat(B.additionalFonts || []).filter(function (f) { return f.use; });
+    if (uses.length) { L.push(''); uses.forEach(function (f) { L.push('- ' + f.family + ': ' + String(f.use).trim()); }); }
     if (ROLES.length) {
       L.push('');
       ROLES.forEach(function (r) {
@@ -643,9 +648,9 @@
       if (m && !fits(m, c)) c = LOGO_COLORS.filter(function (x) { return fits(m, x); })[0] || '';
       var svg = m && c ? logoSvg(m, c) : '';
       if (m && !c) m = null;
-      if (!m) L.push(SAVE_OK ? 'The logo files are in the AI kit download.' : 'Download the AI kit from the brand hub in a browser for the logo files.');
+      if (!m) L.push(SAVE_OK ? 'The logo files are in the brand kit download.' : 'Download the brand kit from the brand hub in a browser for the logo files.');
       else if (form === 'kit') L.push('The logo files are in the logos folder, as SVG: each mark in the approved colors it reads right in' + (stickerMark() && STICKERS.length ? ', plus the stickers.' : '.'));
-      else if (svg.length > SVG_INLINE_MAX) L.push(SAVE_OK ? 'The logo files are in the AI kit download, in the logos folder.' : 'Download the AI kit from the brand hub in a browser for the logo files.');
+      else if (svg.length > SVG_INLINE_MAX) L.push(SAVE_OK ? 'The logo files are in the brand kit download, in the logos folder.' : 'Download the brand kit from the brand hub in a browser for the logo files.');
       else if (form === 'preview') L.push('The ' + m.n.toLowerCase() + ' as SVG, in ' + nm(c) + ':', '', '[The SVG code, ' + Math.max(1, Math.round(svg.length / 1024)) + ' KB, is added here when you copy the brief.]');
       else L.push('The ' + m.n.toLowerCase() + ' as SVG, in ' + nm(c) + ':', '', '```svg', svg, '```');
       L.push('');
@@ -706,7 +711,7 @@
   function kitReadme(logoCount, extras) {
     // Describe only the sections this brand's brief has.
     var heads = brief('kit').split('\n').filter(function (l) { return /^## /.test(l); }).map(function (l) { var h = l.slice(3); return h === 'Who ' + B.name + ' is' ? 'who ' + B.name + ' is' : h.toLowerCase(); });
-    var L = ['# ' + B.name + ' AI kit', '', 'This folder gives ' + B.name + '\'s brand to an AI tool, so what it writes and designs comes out on brand.', '', '## Files', '',
+    var L = ['# ' + B.name + ' brand kit', '', 'This folder gives ' + B.name + '\'s brand to an AI tool, so what it writes and designs comes out on brand.', '', '## Files', '',
       '- `brand-brief.md`: ' + (heads.length ? heads.join(', ').replace(/, ([^,]*)$/, ', and $1') : 'the brand') + '. Paste it into the tool\'s instructions.',
       '- `tokens.json`: the colors, scales, combinations, type roles, and logo rules as data.',
       '- `tokens.css`: the same colors and fonts as CSS variables, and the type roles as classes.'];
@@ -748,7 +753,7 @@
       var extras = kitExtras();
       return Promise.all(extras.map(function (x) { return fetch(resolveAsset(x[1])).then(function (res) { if (!res.ok) throw new Error(x[1]); return res.blob(); }); })).then(function (blobs) { return [r[1], extras, blobs]; });
     }).then(function (r) {
-      var zip = new r[0](), dir = B.slug + '-ai-kit/', logos = kitLogoFiles(), count = {};
+      var zip = new r[0](), dir = B.slug + '-brand-kit/', logos = kitLogoFiles(), count = {};
       r[1].forEach(function (x, i) { count[x[0]] = (count[x[0]] || 0) + 1; zip.file(dir + x[0] + '/' + fileName(x[1]), r[2][i]); });
       zip.file(dir + 'README.md', kitReadme(logos.length, count));
       zip.file(dir + 'brand-brief.md', brief('kit'));
@@ -788,10 +793,10 @@
     if (LOGO_FAILED.length && !list.length) throw new Error(LOGO_FAILED.join(', '));
     return list;
   });
-  // Generated files for the Downloads dialog: an avatar per approved pair, the AI kit, and the messaging copy.
+  // Generated files for the Downloads dialog: an avatar per approved pair, the brand kit, and the messaging copy.
   function saveBrief() { save('brand-brief.md', new Blob([brief('copy')], { type: 'text/markdown' })); }
   var extra = { Avatars: [], Files: [
-    { name: 'AI kit', file: KIT_ZIP, download: downloadKit },
+    { name: 'Brand kit', file: KIT_ZIP, download: downloadKit },
     { name: 'Brand brief', file: 'brand-brief.md', download: function () { ready.then(saveBrief, saveBrief); } },
   ] };
   if (generated) extra.Avatars = AVATAR_PAIRS.map(function (p) {

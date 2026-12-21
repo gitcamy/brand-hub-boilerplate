@@ -59,6 +59,8 @@ main,.panel{min-width:0;container-type:inline-size}
 .specs .spec{background:var(--ink);color:var(--card);font-size:6cqw;line-height:1}
 .spec:before{content:'Aa';display:block;font-size:16cqw;letter-spacing:-.08em;margin-bottom:5cqw}
 .glyphs{background:var(--card);color:inherit;font-size:3.3cqw;line-height:1.1;letter-spacing:-.03em}
+.specs .fontuse{grid-column:1/-1;display:flex;gap:2cqw;align-items:baseline;padding:14px 3cqw;border:1px solid color-mix(in srgb,currentColor 15%,transparent);font-size:16px;line-height:1.5}
+.fontuse b{flex:none;width:9em;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .line,.file{background:var(--card);border-radius:12px;padding:2cqw;display:flex;align-items:center;margin-bottom:5px;line-height:1.15}
 .line span{font-size:3.4cqw;letter-spacing:-.04em}
 .line small{width:25%;flex:none;color:var(--muted)}
@@ -81,6 +83,7 @@ dialog input{font:inherit;font-size:18px;color:inherit;background:transparent;bo
 .pc{padding:12px;min-height:150px;overflow-wrap:anywhere}
 .pc b{font-size:17px}
 .glyphs{font-size:6cqw}
+.specs .fontuse{flex-direction:column;gap:4px}
 .intro{width:85%;max-width:320px}
 #p-home .banner{flex-direction:column;align-items:start;justify-content:end;gap:36px;padding:6cqw}
 .banner h1{font-size:18cqw}
