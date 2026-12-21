@@ -132,7 +132,7 @@
       svg.querySelectorAll('[style]').forEach(function (n) { n.style.removeProperty('fill'); });
       var ser = new XMLSerializer(), inner = '';
       svg.childNodes.forEach(function (n) { inner += ser.serializeToString(n); });
-      return { id: L.id, n: L.name, d: L.description || '', inverse: L.inverse || '', dark: !!L.dark, sr: svg.getAttribute('shape-rendering') || '', vb: vb, inner: inner.replace(/ xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, ''), pngScale: L.pngScale || 1, grid: L.pixelGrid || 0 };
+      return { id: L.id, n: L.name, d: L.description || '', inverse: L.inverse || '', dark: !!L.dark, background: L.background || '', sr: svg.getAttribute('shape-rendering') || '', vb: vb, inner: inner.replace(/ xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, ''), pngScale: L.pngScale || 1, grid: L.pixelGrid || 0 };
     });
   }
   // Logos and icons go into the page as markup, so keep only drawing elements, and drop event handlers and outside links.
@@ -149,11 +149,18 @@
   function logoSvg(L, c) { return '<svg xmlns="http://www.w3.org/2000/svg" width="' + L.vb[2] + '" height="' + L.vb[3] + '" viewBox="' + L.vb.join(' ') + '" fill="' + c + '"' + (L.sr ? ' shape-rendering="' + L.sr + '"' : '') + '>' + L.inner + '</svg>'; }
   function lsize(L) { var pw = logoPx * L.pngScale; if (L.grid) pw = Math.round(pw / L.grid) * L.grid; pw = Math.round(pw); return [pw, Math.round(pw * L.vb[3] / L.vb[2])]; }
   function lname(L, c, ext) { return B.slug + '-' + L.id + '-' + slug(nm(c)) + '.' + ext; }
-  // A logo can name its version for dark backgrounds (inverse: logo id), and that version is marked dark: true.
-  // Some marks, such as a badge with its art cut out of a filled circle, read as a negative when they sit on a background
-  // darker than themselves; the inverse fills the art instead. markFor picks the right one for a background and color.
-  function isLight(h) { return lum(h) > 0.179; }
+  // Some marks only read right on one side: a badge with its art cut out of a filled circle reads as a negative on a
+  // background darker than itself. In the config, background: 'light' (or 'dark') says so; a logo can also name its
+  // dark-background version with inverse: logo id (that version has dark: true). Stickers (below) give such a mark two
+  // colors, so it works anywhere.
   function byId(id) { return LOGOS.filter(function (x) { return x.id === id; })[0]; }
+  function cfgLogo(id) { return (B.logos || []).filter(function (x) { return x.id === id; })[0]; }
+  function side(L) {
+    if (!L) return '';
+    if (L.background === 'light' || L.background === 'dark') return L.background;
+    if (L.dark) return 'dark';
+    return L.inverse && cfgLogo(L.inverse) ? 'light' : '';
+  }
   function markFor(L, bg, color) {
     if (!L) return L;
     var inv = L.inverse && byId(L.inverse);
@@ -161,21 +168,36 @@
   }
   var SHADES = (B.palette || []).map(function (p) { return p.hex; }).concat(['#000000', '#FFFFFF']);
   var DARKEST = SHADES.slice().sort(function (a, b) { return lum(a) - lum(b); })[0];
-  // Whether a logo reads right in a color: a dark-background version needs a darker brand color to sit on, and a logo
-  // that has a dark-background version needs a lighter one. Other logos suit every color.
+  // Whether a logo reads right in a color: a light-background mark needs a lighter brand color to sit on at 3:1 (the WCAG
+  // minimum for graphics), and a dark-background one a darker color. Other logos suit every color.
   function fits(L, c) {
-    var dark = L.dark, light = !L.dark && L.inverse && byId(L.inverse);
-    if (!dark && !light) return true;
-    return SHADES.some(function (h) { return (dark ? lum(h) < lum(c) : lum(h) > lum(c)) && ratio(h, c) >= 3; }); // 3:1, the WCAG minimum for graphics
+    var s = side(L); if (!s) return true;
+    return SHADES.some(function (h) { return (s === 'dark' ? lum(h) < lum(c) : lum(h) > lum(c)) && ratio(h, c) >= 3; });
   }
+  // A light-background mark on a pair (background, color) reads right only when the background is the lighter one.
+  function fitsOn(L, bg, c) { var s = side(L); return !s || (s === 'light' ? lum(bg) > lum(c) : lum(bg) < lum(c)); }
+
+  // Stickers: a light-background mark on a filled circle, so it works on any background. stickers: { logo, colors:
+  // [[circle, art], ...] }, where art is the color the cut-out parts show.
+  var ST = B.stickers && Array.isArray(B.stickers.colors) ? B.stickers : null;
+  var STICKERS = ST ? ST.colors.filter(function (x) { return Array.isArray(x) && x.length === 2; }).map(function (x) { return { circle: x[0].toUpperCase(), art: x[1].toUpperCase(), name: nm(x[0]) + ' and ' + nm(x[1]) }; }) : [];
+  function stickerMark() { return ST && (byId(ST.logo) || byId(IC.logo) || LOGOS[0]); }
+  if (STICKERS.length) $('stickerSec').hidden = false; // shown now, so the menu lists it; hidden again if the mark does not load
+  function stickerSvg(L, s) {
+    var d = Math.min(L.vb[2], L.vb[3]), cx = L.vb[0] + L.vb[2] / 2, cy = L.vb[1] + L.vb[3] / 2, rad = d / 2 - d * 0.004; // a hair inside, so no halo shows at the edge
+    return logoSvg(L, s.circle).replace(/^(<svg[^>]*>)/, '$1<circle cx="' + cx + '" cy="' + cy + '" r="' + rad.toFixed(2) + '" fill="' + s.art + '"/>');
+  }
+  function stickerFile(s, ext) { return B.slug + '-sticker-' + slug(s.name) + '.' + ext; }
   function drawLogos() {
     var g = $('logoGrid'); g.textContent = '';
     LOGOS.forEach(function (L) {
       var card = el('div', 'lcard'), prev = el('div', 'lprev'), hint = '';
-      var bg = L.dark ? DARKEST : ratio(logoColor, B.ui.background) < 2.5 ? on(logoColor) : B.ui.background;
-      if (!L.dark && L.inverse && byId(L.inverse) && lum(bg) < lum(logoColor)) bg = '#FFFFFF';
-      // Each version only comes in the colors it reads right in; for the others, say which version to use.
-      if (!fits(L, logoColor)) hint = L.dark ? 'This version is for dark backgrounds. Pick a lighter color to see it.' : 'In ' + nm(logoColor) + ', use ' + byId(L.inverse).n + ', on a dark background.';
+      var s = side(L), bg = s === 'dark' ? DARKEST : ratio(logoColor, B.ui.background) < 2.5 ? on(logoColor) : B.ui.background;
+      if (s === 'light' && lum(bg) < lum(logoColor)) bg = '#FFFFFF';
+      // Each mark only comes in the colors it reads right in; for the others, say what to use instead.
+      if (!fits(L, logoColor)) hint = s === 'dark' ? 'This version is for dark backgrounds. Pick a lighter color to see it.'
+        : L.inverse && byId(L.inverse) ? 'In ' + nm(logoColor) + ', use ' + byId(L.inverse).n + ', on a dark background.'
+        : 'This logo is for light backgrounds. Pick a darker color' + (STICKERS.length ? ', or use a sticker below.' : '.');
       prev.style.background = hint ? B.ui.surface : bg;
       if (hint) { prev.classList.add('lhint'); prev.append(el('p', 'muted', hint)); } else prev.innerHTML = logoSvg(L, logoColor);
       var meta = el('div', 'lmeta'), info = el('div'); info.append(el('b', null, L.n), el('span', null, L.d + ' PNG: ' + lsize(L).join(' x ') + 'px.'));
@@ -185,6 +207,20 @@
         act('Copy PNG', function () { var z = lsize(L); copyPng(svgToPng(logoSvg(L, logoColor), z[0], z[1])); }),
         act('Download PNG', function () { var z = lsize(L); save(lname(L, logoColor, 'png'), svgToPng(logoSvg(L, logoColor), z[0], z[1])); }));
       if (hint) a.hidden = true;
+      meta.append(info, a); card.append(prev, meta); g.append(card);
+    });
+  }
+  function drawStickers() {
+    var M = stickerMark(), g = $('stickerGrid'); if (!M || !STICKERS.length) { $('stickerSec').hidden = true; return; }
+    $('stickerSec').hidden = false; g.textContent = '';
+    STICKERS.forEach(function (s) {
+      var card = el('div', 'lcard'), prev = el('div', 'lprev'); prev.style.background = B.ui.background; prev.innerHTML = stickerSvg(M, s);
+      var meta = el('div', 'lmeta'), info = el('div'); info.append(el('b', null, s.name), el('span', null, nm(s.circle) + ' circle, with the cut-out art in ' + nm(s.art) + '.'));
+      var a = el('div', 'acts');
+      a.append(act('Copy SVG', function () { copyText(stickerSvg(M, s), s.name + ' sticker SVG'); }),
+        act('Download SVG', function () { save(stickerFile(s, 'svg'), stickerSvg(M, s)); }),
+        act('Copy PNG', function () { var z = lsize(M); copyPng(svgToPng(stickerSvg(M, s), z[0], z[1])); }),
+        act('Download PNG', function () { var z = lsize(M); save(stickerFile(s, 'png'), svgToPng(stickerSvg(M, s), z[0], z[1])); }));
       meta.append(info, a); card.append(prev, meta); g.append(card);
     });
   }
@@ -345,6 +381,14 @@
 
   /* ---------- icons and avatars ---------- */
   var shape = 'circle', IC = B.icon || {}, icPx = IC.size || 2048;
+  // Pairs the avatar mark reads right on (or its dark-background version does).
+  function avatarPairs(mark) {
+    return (B.pairs || []).filter(function (p) {
+      var L = cfgLogo(mark || IC.logo) || (B.logos || [])[(B.logos || []).length - 1]; if (!L) return false;
+      if (L.inverse && cfgLogo(L.inverse) && lum(p[0]) < lum(p[1])) L = cfgLogo(L.inverse);
+      return fitsOn(L, p[0], p[1]);
+    });
+  }
   function iconSvg(p) {
     var L = markFor(byId(IC.logo) || LOGOS[LOGOS.length - 1], p[0], p[1]); if (!L) return '';
     var S = 1024, rx = shape === 'circle' ? S / 2 : shape === 'rounded' ? S * 0.18 : 0, f = IC.fill || 0.55;
@@ -353,7 +397,7 @@
   }
   function drawIcons() {
     var g = $('icGrid'); g.textContent = '';
-    (B.pairs || []).forEach(function (p) {
+    avatarPairs().forEach(function (p) {
       var c = el('div', 'ic'), pv = el('div'); pv.innerHTML = iconSvg(p);
       var label = nm(p[1]) + ' on ' + nm(p[0]), fn = B.slug + '-' + (IC.logo || 'avatar') + '-' + slug(label) + '-' + shape, a = el('div', 'acts');
       a.append(act('Copy SVG', function () { copyText(iconSvg(p), 'icon SVG'); }), act('Copy PNG', function () { copyPng(svgToPng(iconSvg(p), icPx, icPx)); }),
@@ -372,7 +416,9 @@
     $('icShape').parentElement.prepend(markSel);
   }
   if (marks.length) IC.logo = marks[0];
-  var generated = B.generateAvatars !== false && (B.pairs || []).length > 0 && (B.logos || []).length > 0;
+  // Pairs any offered mark reads right on: these are the avatars the Downloads dialog lists.
+  var AVATAR_PAIRS = (B.pairs || []).filter(function (p) { return (marks.length ? marks : [IC.logo]).some(function (m) { return avatarPairs(m).indexOf(p) >= 0; }); });
+  var generated = B.generateAvatars !== false && AVATAR_PAIRS.length > 0 && (B.logos || []).length > 0;
   if (!generated) {
     $('icShape').parentElement.hidden = true; $('icGrid').hidden = true; $('icNote').hidden = true;
     if (!(B.avatars || []).length) dropPage('avatars');
@@ -507,6 +553,7 @@
   function kitLogoFiles() {
     var out = [];
     LOGOS.forEach(function (L) { LOGO_COLORS.forEach(function (c) { if (fits(L, c)) out.push({ path: 'logos/' + lname(L, c, 'svg'), svg: logoSvg(L, c) }); }); });
+    var M = stickerMark(); if (M) STICKERS.forEach(function (s) { out.push({ path: 'logos/' + stickerFile(s, 'svg'), svg: stickerSvg(M, s) }); });
     return out;
   }
 
@@ -568,16 +615,21 @@
         var on = pairs.filter(function (p) { return hexU(p[1]) === c; }).map(function (p) { return nm(p[0]); });
         return nm(c) + ' ' + c + (on.length ? ' on ' + on.join(' or ') : '');
       }).join('; '));
-      LOGOS.filter(function (l) { return l.dark || (l.inverse && byId(l.inverse)); }).forEach(function (l) {
-        L.push('- ' + l.n + ' only in ' + LOGO_COLORS.filter(function (c) { return fits(l, c); }).map(function (c) { return nm(c); }).join(', ') + (l.dark ? ', on dark backgrounds' : ', on light backgrounds'));
+      LOGOS.filter(function (l) { return side(l); }).forEach(function (l) {
+        var ok = LOGO_COLORS.filter(function (c) { return fits(l, c); }).map(function (c) { return nm(c); });
+        L.push('- ' + l.n + (ok.length ? ' only in ' + ok.join(', ') + (side(l) === 'dark' ? ', on dark backgrounds' : ', on light backgrounds') : ': no approved color suits it; do not use it'));
       });
+      if (stickerMark() && STICKERS.length) L.push('- Stickers, for any background: the ' + stickerMark().n.toLowerCase() + ' on a filled circle, in ' + STICKERS.map(function (s) { return nm(s.circle) + ' with ' + nm(s.art); }).join(', ') + '. The first color is the circle; the second shows through the cut-out art.');
       if (BR.clearSpace) L.push('- Clear space: ' + String(BR.clearSpace).trim());
       list(BR.minSize).forEach(function (m) { L.push('- Minimum size: ' + String(m).trim()); });
       list(BR.misuse).forEach(function (m) { L.push('- Never ' + String(m).trim().replace(/^never\s+/i, '')); });
       L.push('- Never redraw the logo. Use the supplied files only.', '');
-      var m = kitMark(), c = kitMarkColor(), svg = m ? logoSvg(m, c) : '';
+      var m = kitMark(), c = kitMarkColor();
+      if (m && !fits(m, c)) c = LOGO_COLORS.filter(function (x) { return fits(m, x); })[0] || '';
+      var svg = m && c ? logoSvg(m, c) : '';
+      if (m && !c) m = null;
       if (!m) L.push(SAVE_OK ? 'The logo files are in the AI kit download.' : 'Download the AI kit from the brand hub in a browser for the logo files.');
-      else if (form === 'kit') L.push('The logo files are in the logos folder: every mark in every approved color, as SVG.');
+      else if (form === 'kit') L.push('The logo files are in the logos folder, as SVG: each mark in the approved colors it reads right in' + (stickerMark() && STICKERS.length ? ', plus the stickers.' : '.'));
       else if (svg.length > SVG_INLINE_MAX) L.push(SAVE_OK ? 'The logo files are in the AI kit download, in the logos folder.' : 'Download the AI kit from the brand hub in a browser for the logo files.');
       else if (form === 'preview') L.push('The ' + m.n.toLowerCase() + ' as SVG, in ' + nm(c) + ':', '', '[The SVG code, ' + Math.max(1, Math.round(svg.length / 1024)) + ' KB, is added here when you copy the brief.]');
       else L.push('The ' + m.n.toLowerCase() + ' as SVG, in ' + nm(c) + ':', '', '```svg', svg, '```');
@@ -603,11 +655,12 @@
       },
       spacing: list(B.spacing).map(function (sp) { return { step: sp[0], px: sp[1] }; }),
       logos: {
-        marks: LOGOS.map(function (l) { return { id: l.id, name: l.n, description: l.d || undefined, files: LOGO_COLORS.filter(function (c) { return fits(l, c); }).map(function (c) { return 'logos/' + lname(l, c, 'svg'); }), forDarkBackgrounds: l.dark || undefined, darkVersion: l.inverse || undefined }; }),
+        marks: LOGOS.map(function (l) { return { id: l.id, name: l.n, description: l.d || undefined, files: LOGO_COLORS.filter(function (c) { return fits(l, c); }).map(function (c) { return 'logos/' + lname(l, c, 'svg'); }), background: side(l) || undefined, darkVersion: l.inverse || undefined }; }),
         colors: LOGO_COLORS,
         clearSpace: BR.clearSpace || undefined,
         minSize: list(BR.minSize).length ? list(BR.minSize) : undefined,
         misuse: list(BR.misuse).length ? list(BR.misuse) : undefined,
+        stickers: stickerMark() && STICKERS.length ? STICKERS.map(function (s) { return { name: s.name, circle: s.circle, art: s.art, file: 'logos/' + stickerFile(s, 'svg') }; }) : undefined,
       },
     });
   }
@@ -642,7 +695,7 @@
       '- `brand-brief.md`: ' + (heads.length ? heads.join(', ').replace(/, ([^,]*)$/, ', and $1') : 'the brand') + '. Paste it into the tool\'s instructions.',
       '- `tokens.json`: the colors, scales, combinations, type roles, and logo rules as data.',
       '- `tokens.css`: the same colors and fonts as CSS variables, and the type roles as classes.'];
-    if (logoCount) L.push('- `logos/`: every mark in every approved logo color, as SVG (' + logoCount + ' files).');
+    if (logoCount) L.push('- `logos/`: each mark in the approved colors it reads right in' + (stickerMark() && STICKERS.length ? ', and the two-color stickers' : '') + ', as SVG (' + logoCount + ' files).');
     if (extras.fonts) L.push('- `fonts/`: the brand\'s font files (' + extras.fonts + ').');
     if (extras.images) L.push('- `images/`: the brand\'s photos and illustrations (' + extras.images + ').');
     if (extras.files) L.push('- `files/`: other files from the brand guide, such as templates (' + extras.files + ').');
@@ -725,9 +778,9 @@
     { name: 'AI kit', file: KIT_ZIP, download: downloadKit },
     { name: 'Brand brief', file: 'brand-brief.md', download: function () { ready.then(saveBrief, saveBrief); } },
   ] };
-  if (generated) extra.Avatars = B.pairs.map(function (p) {
+  if (generated) extra.Avatars = AVATAR_PAIRS.map(function (p) {
     var name = nm(p[1]) + ' on ' + nm(p[0]), file = B.slug + '-avatar-' + slug(name) + '.svg';
-    return { name: name, file: file, download: function () { ready.then(function () { save(file, iconSvg(p)); }, function () { toast('Could not load the logo files.'); }); } };
+    return { name: name, file: file, download: function () { if (avatarPairs().indexOf(p) < 0) { toast('The selected avatar mark is not used on this pair. Pick another mark on the Avatars section.'); return; } ready.then(function () { save(file, iconSvg(p)); }, function () { toast('Could not load the logo files.'); }); } };
   });
   var msg = window.mountMessaging && window.mountMessaging({ B: B, $: $, el: el, act: act, toast: toast, copyText: copyText, save: save });
   if (msg) extra.Files = extra.Files.concat(msg.files); else dropPage('messaging');
@@ -751,10 +804,11 @@
     document.fonts.load(hw + ' 1em "' + HEADF.family + '"').then(function () { requestAnimationFrame(fitTitles); }, function () {});
   } else fitTitles();
   ready.then(function (list) {
-    LOGOS = list; drawLogos(); drawIcons();
+    LOGOS = list; drawLogos(); drawStickers(); drawIcons();
     // The mark in the menu and on the cover: the avatar logo, or the first logo.
     var mk = markFor(byId(IC.logo) || LOGOS[0], B.ui.accent, B.ui.onAccent);
-    if (mk) $('brandMark').innerHTML = logoSvg(mk, B.ui.onAccent);
+    var st = mk && !fitsOn(mk, B.ui.accent, B.ui.onAccent) && STICKERS.filter(function (s) { return s.circle === B.ui.accent.toUpperCase() && s.art === B.ui.onAccent.toUpperCase(); })[0];
+    if (mk) $('brandMark').innerHTML = st ? stickerSvg(stickerMark(), st) : logoSvg(mk, B.ui.onAccent);
     // The cover shows the wordmark on its own, in white. Without one, it shows the brand name as text, with no mark.
     var wm = LOGOS.filter(function (x) { return x.id === 'wordmark'; })[0] || LOGOS.filter(function (x) { return /wordmark/i.test(x.id + ' ' + x.n); })[0];
     var lock = document.querySelector('#p-home .lockup');
