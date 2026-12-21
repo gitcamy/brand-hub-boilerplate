@@ -14,7 +14,7 @@ Sections only show when the config has something for them.
 | --- | --- |
 | Cover | The brand name, an edition line, and a short introduction over a photo (or artwork drawn from the palette). |
 | Voice | Key messages with copy buttons, writing principles, and before and after examples. Other written chapters (usage rules, layout) work the same way. |
-| Messaging | The brand's copy on each channel: mission and positioning, website, site metadata, LinkedIn, Instagram, X. Edit it in place, read the one-liners side by side, see the vocabulary the channels share, and run an alignment check that scores every channel against the mission. |
+| Messaging | The brand's positioning, mission and boilerplate, then its copy on each channel (website, site metadata, LinkedIn, Instagram, X), each line with a Copy button, and the vocabulary the channels share. In the hubs app, the website and metadata copy is checked against the live site. Inside a Claude artifact it becomes an editor with an alignment check that scores every channel against the mission. |
 | Logos | Every logo in any palette color. Copy or download as SVG or PNG (2000, 4000, or 8000px wide, transparent background). |
 | Colors | Palette, scales, approved pairs with contrast ratios, and plain color and gradient images (PNG in social sizes, set by `imageSizes` in the config). Click to copy as HEX or RGB. |
 | Typography | Type specimen and a type tester (type any text, start from a type role, change weight, size, and color (and font, if the brand has more than one), then copy as PNG or SVG or download it; tracking and leading come from the role). |
@@ -70,7 +70,11 @@ The hub loads logos and fonts with `fetch`, so open it through a local server (`
 
 ### Messaging
 
-`messaging.copy` holds the copy for each channel, keyed by channel and field (the comment in the config lists them). Anyone can edit the copy in the Messaging section. Edits stay in that person's browser, so to save them for everyone, press "Copy for brand.config.js" and paste the result over `messaging` in the config. `messaging.channels` picks which channels show, and `messaging: false` hides the section.
+`messaging.copy` holds the copy for each channel, keyed by channel and field (the comment in the config lists them). The section shows it as a reference people copy from. `messaging.channels` picks which channels show, and `messaging: false` hides the section.
+
+`messaging.website` is the brand's homepage. In the brand hubs app (`app/`), the hub reads the live page's title, meta description, Open Graph title and description, and first headline once a day, and flags any that no longer match the guide. LinkedIn, Instagram and X do not allow this, so those bios show as written. The static hub cannot read other sites, so it shows the guide's copy only.
+
+`messaging.edit: true` shows an editor instead, to try new wording in the browser. Edits stay in that browser, so to keep them, press "Copy for brand.config.js" and paste the result over `messaging` in the config. Inside a Claude artifact the editor shows by default, with the alignment check.
 
 The alignment check needs an AI to read the copy:
 

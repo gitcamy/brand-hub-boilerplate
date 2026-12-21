@@ -153,6 +153,8 @@ if (B.brief != null) {
 if (B.messaging) {
   if (B.messaging.title != null && typeof B.messaging.title !== 'string') bad('messaging.title must be text');
   if (B.messaging.alignment != null && typeof B.messaging.alignment !== 'boolean') bad('messaging.alignment must be true or false');
+  if (B.messaging.edit != null && typeof B.messaging.edit !== 'boolean') bad('messaging.edit must be true or false');
+  if (B.messaging.website != null) { let u = null; try { u = new URL(B.messaging.website); } catch (e) {} if (!u || !/^https?:$/.test(u.protocol)) bad('messaging.website must be a full web address, such as https://example.com'); }
   require(require('path').resolve('messaging.js'));
   const CH = window.MESSAGING_CHANNELS, ids = CH.map((c) => c.id);
   const shown = list(B.messaging.channels, 'messaging.channels');

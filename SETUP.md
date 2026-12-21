@@ -120,7 +120,7 @@ Delete the example Inter Display files and `fonts/Inter-LICENSE.txt` unless the 
 - `website` and `metadata` from the live site, if the person gave its address: read the homepage and its `<head>`. Otherwise leave them out.
 - `linkedin-company`, `linkedin-personal`, `instagram`, `x`: only from text the person gave you. Do not scrape profiles or guess bios.
 
-Leave out fields you have no source for. The person can fill them in on the page and paste them back with "Copy for brand.config.js".
+Leave out fields you have no source for. Set `messaging.website` to the homepage address if the person gave it: in the brand hubs app, the hub then checks the website and metadata copy against the live page and flags what drifted.
 
 `brief` fills the parts of the brand kit's brand brief that the rest of the config does not hold. Take each from the guide only, and leave out any the guide does not cover:
 
