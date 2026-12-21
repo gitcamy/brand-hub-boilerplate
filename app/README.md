@@ -24,7 +24,9 @@ There are no accounts. Each brand has two codes:
 - Entering a code keeps that browser signed in to that brand for 30 days. Log out is at the bottom of the hub's menu.
 - After 10 wrong codes in 15 minutes, that address has to wait. Codes are 12 characters, so guessing one is not practical.
 - A brand can be made public on `/owner`, so its link opens without a code.
-- A link to a brand that does not exist shows the same code page, so links cannot be used to find out which brands exist.
+- A brand's code page is set in its hub colors and font, with its logo at the top. Those font files are the only brand files
+  served before a code is entered. A link to a brand that does not exist shows a plain code page.
+- Every page the app makes has the Megamind Labs swirl as its tab icon; inside a hub, the tab shows the brand's own mark.
 
 ## Run it on your computer
 
