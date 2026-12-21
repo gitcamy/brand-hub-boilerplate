@@ -297,6 +297,7 @@
 
   /* ---------- type ---------- */
   var ROLES = B.typeRoles || [];
+  var CASE_WORD = { upper: 'uppercase', lower: 'lowercase', title: 'title case' };
   function role(id) { return ROLES.filter(function (x) { return x.id === id; })[0]; }
   // One specimen per brand font: its name and the glyph line, each set in that font. The title font comes first.
   [HEADF].concat(ALLFONTS.filter(function (f) { return f !== HEADF; })).forEach(function (f, k) {
@@ -320,7 +321,7 @@
   if (!ROLES.length) $('ttRole').closest('.tf').hidden = true;
   var tr0 = ROLES[0] || { size: 48, weight: WEIGHTS[0], track: 0, leading: 1.2 };
   var TT = { color: B.ui.text, role: tr0.id || '', font: roleFont(tr0), size: tr0.size, weight: tr0.weight, track: tr0.track, lead: tr0.leading, features: tr0.features || B.font.features || 'normal' };
-  function roleLabel(r) { var f = FONTS[roleFont(r)], n = f.wn[r.weight]; return r.name + '  ·  ' + (FONTS.length > 1 ? f.name + '  ·  ' : '') + r.size + (r.mobile ? '/' + r.mobile : '') + 'px  ·  ' + (n ? n + ' ' : '') + r.weight + '  ·  ' + r.track + '%  ·  ' + r.leading + (r.use ? '  ·  ' + r.use : ''); }
+  function roleLabel(r) { var f = FONTS[roleFont(r)], n = f.wn[r.weight]; return r.name + '  ·  ' + (FONTS.length > 1 ? f.name + '  ·  ' : '') + r.size + (r.mobile ? '/' + r.mobile : '') + 'px  ·  ' + (n ? n + ' ' : '') + r.weight + '  ·  ' + r.track + '%  ·  ' + r.leading + (CASE_WORD[r.case] ? '  ·  ' + CASE_WORD[r.case] : '') + (r.use ? '  ·  ' + r.use : ''); }
   ROLES.forEach(function (r) { var o = el('option', null, roleLabel(r)); o.value = r.id; $('ttRole').append(o); });
   function weightsFor(f) { return Object.keys(f.files).map(Number).sort(function (a, b) { return a - b; }); }
   function wname(w) { var n = FONTS[TT.font].wn[w]; return (n ? n + ' ' : '') + w; }
@@ -552,7 +553,8 @@
      Everything here is built from the same config the other sections use, so the kit cannot disagree with the hub.
      brief: optional guide text the rest of the config does not hold (who the brand is, voice register, logo rules).
      Anything the guide does not cover is left out of the brief, never filled in. */
-  var BR = B.brief || {}, KIT_ZIP = B.slug + '-brand-kit.zip', SVG_INLINE_MAX = 15000, SAVE_OK = true;
+  // A pasted brief carries the marks as SVG code, up to SVG_INLINE_MAX for one mark and SVG_INLINE_TOTAL for all of them.
+  var BR = B.brief || {}, KIT_ZIP = B.slug + '-brand-kit.zip', SVG_INLINE_MAX = 25000, SVG_INLINE_TOTAL = 45000, SAVE_OK = true;
   var KIT_STEPS = [
     ['Claude', 'Create a project, upload the kit files to the project knowledge, and paste the brand brief into the project instructions.'],
     ['ChatGPT', 'Create a custom GPT or a project, upload the kit files as knowledge, and paste the brand brief into the instructions.'],
@@ -563,10 +565,35 @@
   function kitFont(r) { return r.font && r.font !== B.font.family ? r.font : B.font.family; }
   function kitWeight(r) { var n = ((fontByFamily(kitFont(r)) || {}).weightNames || {})[r.weight]; return (n ? n + ' ' : '') + r.weight; }
   function kitStack(f) { return '"' + f.family + '", ' + (f.fallback || 'sans-serif'); }
+  // A role's case from the guide (case: 'upper', 'lower' or 'title'), as words and as CSS.
+  var CASES = { upper: ['uppercase', 'uppercase'], lower: ['lowercase', 'lowercase'], title: ['title case', 'capitalize'] };
+  function roleCase(r) { return CASES[r.case] || null; }
+  // A role's sizes for other formats from the guide (sizes: { 'social posts, 1080px': 64 }), as [format, px] pairs.
+  function roleSizes(r) { return Object.keys(r.sizes || {}).filter(function (k) { return +r.sizes[k] > 0; }).map(function (k) { return [k, +r.sizes[k]]; }); }
   function voiceChapter() { return ((B.guide || {}).chapters || []).filter(function (c) { return c && c.id === 'voice'; })[0] || null; }
-  // The mark to inline in the brief: the one used for avatars and the menu, else one called logomark, else the first.
-  function kitMark() { return LOGOS.filter(function (x) { return x.id === IC.logo; })[0] || LOGOS.filter(function (x) { return x.id === 'logomark'; })[0] || LOGOS[0]; }
-  function kitMarkColor() { return logoColorDefault(); }
+  // A mark's SVG for pasting: coordinates rounded to about 1/2000 of the logo's width or height, which no one can see but
+  // makes the code about a third smaller. Downloads keep the exact file.
+  function compactSvg(L, c) {
+    var dec = Math.max(0, Math.ceil(Math.log10(2000 / Math.max(L.vb[2], L.vb[3], 1))));
+    return logoSvg(L, c).replace(/-?\d*\.\d+(e-?\d+)?/gi, function (n) {
+      var t = (+n).toFixed(dec); if (t.indexOf('.') >= 0) t = t.replace(/0+$/, '').replace(/\.$/, '');
+      return t === '-0' ? '0' : t;
+    });
+  }
+  // Every mark in the color it usually appears in (else its first approved color), as SVG for the pasted brief. The
+  // smallest go in first, so when they do not all fit, the ones left out are the big ones, which the kit has as files.
+  function kitInline() {
+    var dc = logoColorDefault(), out = LOGOS.map(function (m) {
+      var c = fits(m, dc) ? dc : LOGO_COLORS.filter(function (x) { return fits(m, x); })[0];
+      return { m: m, c: c, svg: c ? compactSvg(m, c) : '' };
+    }).filter(function (x) { return x.svg; });
+    var total = 0;
+    out.slice().sort(function (a, b) { return a.svg.length - b.svg.length; }).forEach(function (x) {
+      x.inline = x.svg.length <= SVG_INLINE_MAX && total + x.svg.length <= SVG_INLINE_TOTAL;
+      if (x.inline) total += x.svg.length;
+    });
+    return out;
+  }
   function logoColorDefault() { var d = B.defaultLogoColor && hexU(B.defaultLogoColor); return d && LOGO_COLORS.indexOf(d) >= 0 ? d : LOGO_COLORS[0]; }
   function kitLogoFiles() {
     var out = [];
@@ -620,9 +647,12 @@
     if (ROLES.length) {
       L.push('');
       ROLES.forEach(function (r) {
-        L.push('- ' + r.name + ': ' + kitFont(r) + ', ' + r.size + 'px' + (r.mobile ? ' (' + r.mobile + 'px on mobile)' : '') + ', weight ' + kitWeight(r) +
-          ', line height ' + r.leading + ', tracking ' + (r.track / 100) + 'em' + (r.use ? '. Use: ' + r.use : ''));
+        var cs = roleCase(r), more = (r.mobile ? [r.mobile + 'px on mobile'] : []).concat(roleSizes(r).map(function (x) { return x[1] + 'px for ' + x[0]; }));
+        L.push('- ' + r.name + ': ' + kitFont(r) + ', ' + r.size + 'px' + (more.length ? ' (' + more.join('; ') + ')' : '') + ', weight ' + kitWeight(r) +
+          ', line height ' + r.leading + ', tracking ' + (r.track / 100) + 'em' + (cs ? ', ' + cs[0] : '') + (r.use ? '. Use: ' + r.use : ''));
       });
+      // Say how to carry the sizes to a canvas the type suite does not cover.
+      L.push('', 'For a format with no size listed (a social post, a slide, print), scale the sizes to the canvas together, so the steps between the styles hold. Weight, line height, tracking, and case stay as listed.');
     }
     L.push('');
 
@@ -644,15 +674,28 @@
       list(BR.minSize).forEach(function (m) { L.push('- Minimum size: ' + String(m).trim()); });
       list(BR.misuse).forEach(function (m) { L.push('- Never ' + String(m).trim().replace(/^never\s+/i, '')); });
       L.push('- Never redraw the logo. Use the supplied files only.', '');
-      var m = kitMark(), c = kitMarkColor();
-      if (m && !fits(m, c)) c = LOGO_COLORS.filter(function (x) { return fits(m, x); })[0] || '';
-      var svg = m && c ? logoSvg(m, c) : '';
-      if (m && !c) m = null;
-      if (!m) L.push(SAVE_OK ? 'The logo files are in the brand kit download.' : 'Download the brand kit from the brand hub in a browser for the logo files.');
-      else if (form === 'kit') L.push('The logo files are in the logos folder, as SVG: each mark in the approved colors it reads right in' + (stickerMark() && STICKERS.length ? ', plus the stickers.' : '.'));
-      else if (svg.length > SVG_INLINE_MAX) L.push(SAVE_OK ? 'The logo files are in the brand kit download, in the logos folder.' : 'Download the brand kit from the brand hub in a browser for the logo files.');
-      else if (form === 'preview') L.push('The ' + m.n.toLowerCase() + ' as SVG, in ' + nm(c) + ':', '', '[The SVG code, ' + Math.max(1, Math.round(svg.length / 1024)) + ' KB, is added here when you copy the brief.]');
-      else L.push('The ' + m.n.toLowerCase() + ' as SVG, in ' + nm(c) + ':', '', '```svg', svg, '```');
+      var getKit = SAVE_OK ? 'the brand kit download' : 'the brand kit (download it from the brand hub in a browser)';
+      if (form === 'kit') L.push(LOGOS.length ? 'The logo files are in the logos folder, as SVG: each mark in the approved colors it reads right in' + (stickerMark() && STICKERS.length ? ', plus the stickers.' : '.') : 'The logo files are in the brand kit download.');
+      else {
+        // Each mark as SVG code, so a tool that only gets this text can still place the real logo.
+        var marks = kitInline(), shown = marks.filter(function (x) { return x.inline; }), left = marks.filter(function (x) { return !x.inline; });
+        if (shown.length) L.push('The logo files as SVG code. Use the code as it is: change only the fill color, and only to another approved logo color.', '');
+        shown.forEach(function (x) {
+          L.push('### ' + x.m.n + ', in ' + nm(x.c), '');
+          if (form === 'preview') L.push('[The SVG code, ' + Math.max(1, Math.round(x.svg.length / 1024)) + ' KB, is added here when you copy the brief.]', '');
+          else L.push('```svg', x.svg, '```', '');
+        });
+        // Name each mark left out once, with how many versions of it there are when two share a name.
+        var names = [];
+        left.forEach(function (x) {
+          var n = x.m.n.toLowerCase(), k = left.filter(function (y) { return y.m.n.toLowerCase() === n; }).length;
+          var t = k > 2 ? 'all ' + k + ' versions of the ' + n : k > 1 ? 'both versions of the ' + n : 'the ' + n;
+          if (names.indexOf(t) < 0) names.push(t);
+        });
+        var many = left.length > 1, said = names.join(' and ');
+        if (left.length) L.push(said.charAt(0).toUpperCase() + said.slice(1) + (many ? ' are' : ' is') + ' too large to paste here. ' + (many ? 'They are' : 'It is') + ' in ' + getKit + ', in the logos folder. Do not stand in for ' + (many ? 'them' : 'it') + ' with text set in a font.');
+        else if (!shown.length) L.push('The logo files are in ' + getKit + '.');
+      }
       L.push('');
     }
     return L.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
@@ -671,7 +714,7 @@
       uiColors: list(B.uiColors).map(function (u) { return { name: u.name, hex: hexU(u.hex), cssVar: u.cssVar || undefined }; }),
       typography: {
         fonts: [B.font].concat(B.additionalFonts || []).map(function (f) { return { family: f.family, stack: kitStack(f), weights: Object.keys(f.files || {}).map(Number).sort(function (a, b) { return a - b; }) }; }),
-        roles: ROLES.map(function (r) { return { name: r.name, use: r.use || undefined, font: kitFont(r), size: r.size, mobileSize: r.mobile || undefined, weight: r.weight, lineHeight: r.leading, tracking: (r.track / 100) + 'em', features: r.features || undefined }; }),
+        roles: ROLES.map(function (r) { return { name: r.name, use: r.use || undefined, font: kitFont(r), size: r.size, mobileSize: r.mobile || undefined, otherSizes: roleSizes(r).length ? r.sizes : undefined, weight: r.weight, lineHeight: r.leading, tracking: (r.track / 100) + 'em', textTransform: roleCase(r) ? roleCase(r)[1] : undefined, features: r.features || undefined }; }),
       },
       spacing: list(B.spacing).map(function (sp) { return { step: sp[0], px: sp[1] }; }),
       logos: {
@@ -701,6 +744,7 @@
     ROLES.forEach(function (r) {
       var cls = '.type-' + (r.id || slug(r.name)), fam = kitFont(r) === B.font.family ? 'var(--font-brand)' : 'var(--font-' + slug(kitFont(r)) + ')';
       L.push('', cls + ' {', '  font-family: ' + fam + ';', '  font-size: ' + r.size + 'px;', '  font-weight: ' + r.weight + ';', '  line-height: ' + r.leading + ';', '  letter-spacing: ' + (r.track / 100) + 'em;');
+      if (roleCase(r)) L.push('  text-transform: ' + roleCase(r)[1] + ';');
       if (r.features) L.push('  font-feature-settings: ' + r.features + ';');
       L.push('}');
       if (r.mobile) L.push('@media (max-width: 640px) { ' + cls + ' { font-size: ' + r.mobile + 'px; } }');
@@ -765,7 +809,7 @@
   }
   function downloadKit() { save(KIT_ZIP, kitZip()); }
 
-  // The page: the copy button waits for the logos, so the brief it copies has the logomark in it.
+  // The page: the copy button waits for the logos, so the brief it copies has the marks in it.
   var KIT_COPY = null;
   function kitReady() {
     KIT_COPY = brief('copy');
