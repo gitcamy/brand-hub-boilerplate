@@ -57,7 +57,7 @@
       ['mAlign', 'mChansSec', 'mEditor', 'mLinesSec'].forEach(function (id) { $(id).hidden = true; });
       $('mRead').hidden = false;
       $('mHead').textContent = 'Positioning';
-      $('mLede').textContent = 'How ' + B.name + ' describes itself, and the exact words each channel uses. Copy what you need.';
+      $('mLede').textContent = 'How ' + B.name + ' describes itself, and the exact words each channel uses.';
     } else if (!CHECK) {
       $('mAlign').hidden = true; $('mChansSec').hidden = true;
       $('mHead').textContent = 'Channel copy';
