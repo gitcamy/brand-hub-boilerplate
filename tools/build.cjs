@@ -14,7 +14,7 @@ const refs = new Set();
 const add = (f) => { if (f) refs.add(f); };
 Object.values((B.guide || {}).images || {}).forEach(add);
 [B.font].concat(B.additionalFonts || []).forEach((f) => Object.values((f && f.files) || {}).forEach(add));
-[B.logos, (B.assets || {}).items, B.backgrounds, (B.iconSet || {}).items, B.avatars, B.files].forEach((list) => (list || []).forEach((item) => add(item.file)));
+[B.logos, (B.assets || {}).items, B.backgrounds, B.lockups, (B.iconSet || {}).items, B.avatars, B.files].forEach((list) => (list || []).forEach((item) => add(item.file)));
 
 const types = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', avif: 'image/avif', webp: 'image/webp', svg: 'image/svg+xml', woff2: 'font/woff2', woff: 'font/woff', ttf: 'font/ttf', otf: 'font/otf', pdf: 'application/pdf', zip: 'application/zip', txt: 'text/plain', mp4: 'video/mp4' };
 const root = fs.realpathSync(process.cwd()) + path.sep, packed = {};

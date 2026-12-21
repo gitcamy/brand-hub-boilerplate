@@ -33,7 +33,7 @@ const refs = new Set();
 const add = (f) => { if (f) refs.add(f); };
 Object.values((B.guide || {}).images || {}).forEach(add);
 [B.font].concat(B.additionalFonts || []).forEach((f) => Object.values((f && f.files) || {}).forEach(add));
-[B.logos, (B.assets || {}).items, B.backgrounds, (B.iconSet || {}).items, B.avatars, B.files].forEach((list) => (Array.isArray(list) ? list : []).forEach((item) => add(item && item.file)));
+[B.logos, (B.assets || {}).items, B.backgrounds, B.lockups, (B.iconSet || {}).items, B.avatars, B.files].forEach((list) => (Array.isArray(list) ? list : []).forEach((item) => add(item && item.file)));
 // Font licenses come along when their names are plain enough to serve; others are skipped with a note.
 if (fs.existsSync(path.join(dir, 'fonts'))) for (const f of fs.readdirSync(path.join(dir, 'fonts'))) {
   if (!/(license|licence|ofl)/i.test(f) || refs.has('fonts/' + f) || !fs.statSync(path.join(dir, 'fonts', f)).isFile()) continue;
