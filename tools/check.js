@@ -61,6 +61,26 @@ const addVar = (v, where) => { if (!v) return; if (vars[v]) notes.push('CSS vari
 (B.logos || []).forEach((l) => {
   if (l.inverse != null && !(B.logos || []).some((x) => x.id === l.inverse && x.id !== l.id)) bad('logo ' + l.id + ': inverse "' + l.inverse + '" is not another logo id');
   if (l.dark != null && typeof l.dark !== 'boolean') bad('logo ' + l.id + ': dark must be true or false');
+  if (l.background != null && l.background !== 'light' && l.background !== 'dark') bad('logo ' + l.id + ': background must be light or dark');
+  const s = l.background || (l.dark ? 'dark' : '');
+  if (s && hex((B.ui || {}).text || '#000000')) {
+    const colors = (Array.isArray(B.logoColors) && B.logoColors.length ? B.logoColors : (B.palette || []).map((p) => p.hex));
+    const shades = (B.palette || []).map((p) => p.hex).concat(['#000000', '#FFFFFF']);
+    if (!colors.some((c) => shades.some((h) => (s === 'dark' ? lum(h) < lum(c) : lum(h) > lum(c)) && ratio(h, c) >= 3))) notes.push('logo ' + l.id + ' is for ' + s + ' backgrounds, but no logo color has a ' + (s === 'dark' ? 'darker' : 'lighter') + ' brand color to sit on at 3:1, so it is never offered');
+  }
+});
+if (B.stickers != null) {
+  const SL = (B.logos || []).filter((x) => x.id === (B.stickers.logo || (B.icon || {}).logo))[0];
+  if (typeof B.stickers !== 'object' || Array.isArray(B.stickers) || !Array.isArray(B.stickers.colors) || !B.stickers.colors.length) bad('stickers must be { logo, colors: [[circle, art], ...] } with at least one color pair');
+  if (!SL) bad('stickers.logo must be a logo id');
+  else {
+    // A sticker fills the circle behind a round mark whose art is cut out, so the mark must be one of those.
+    if (SL.background !== 'light') bad('stickers.logo "' + SL.id + '" needs background: \'light\' (a round mark with its art cut out)');
+    try { const vb = (fs.readFileSync(SL.file, 'utf8').match(/viewBox="([^"]+)"/) || [])[1].split(/[\s,]+/).map(Number); if (Math.abs(vb[2] / vb[3] - 1) > 0.05) bad('stickers.logo "' + SL.id + '" is not square, so it would spill outside the circle'); } catch (e) { /* missing file is reported under Logos */ }
+  }
+  list(B.stickers.colors, 'stickers.colors').forEach((x) => { if (!Array.isArray(x) || x.length !== 2 || !x.every(hex)) bad('stickers.colors: each entry is [circle hex, art hex]'); else if (pal.indexOf(x[0].toUpperCase()) < 0 || pal.indexOf(x[1].toUpperCase()) < 0) notes.push('sticker ' + x.join(' / ') + ' uses a color that is not in the palette'); });
+}
+(B.logos || []).forEach((l) => {
 });
 (B.logos || []).forEach((l) => {
   file(l.file, 'logo ' + l.id);
