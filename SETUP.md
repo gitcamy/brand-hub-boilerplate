@@ -46,7 +46,7 @@ Edit the existing file, keeping its structure and comments. Section by section:
 | `name`, `slug` | The brand name. `slug` is lowercase with hyphens. |
 | `ui` | The hub's own colors. `background` the page, `surface` the cards (a step lighter or darker), `text` the main text color, which also colors buttons and other controls, `muted` a secondary text color, `accent` the badge behind the brand mark, `onAccent` the mark's color on it. Use the brand's own background and text colors when they are neutral; if the guide's main background is a strong color, keep the example's neutral greys and put the brand color in `accent`. Targets (`tools/check.js` checks them): text 7:1 on background, muted 4.5:1 on background, onAccent 4.5:1 on accent. `font`: if the main font is a display face, set this to the body font's family so the hub's small text is readable. |
 | `guide`, `messaging` | Step 7. |
-| `font` | The main typeface (the one the logo and headings use): `family`, a `fallback` stack, `files` (step 5), `weightNames`, `features` (only if the guide names OpenType features, else `'normal'`), `metrics` (step 5), `note` (one short sentence from the guide), `glyphs`. |
+| `font` | The main typeface (the one the logo and headings use): `family`, a `fallback` stack, `files` (step 5), `weightNames`, `features` (only if the guide names OpenType features, else `'normal'`), `metrics` (step 5), `note` (one short sentence from the guide), `use` (when to use this font, from the guide's type roles: shown under its specimen, most useful when there are two or more fonts), `glyphs`. |
 | `additionalFonts` | Every other brand typeface (a body font, for example), same shape as `font`. |
 | `palette` | Every core color: `name`, `short` (one word), `role` (as the guide says it), `hex` (exact, uppercase), `cssVar` (`--` plus the slug of the name). |
 | `scales` | Only if the guide shows tint and shade scales. Each step is `[label, hex, cssVar]`. Give each step its own variable name (`--neutral-900`, not `--ink`) so it does not clash with the palette. |
@@ -59,13 +59,13 @@ Edit the existing file, keeping its structure and comments. Section by section:
 | `imageSizes` | Keep the default social sizes unless the guide lists its own. |
 | `iconSet`, `assets` | Step 6. |
 | `avatars`, `avatarMarks`, `generateAvatars`, `files` | Optional, step 6. |
-| `uiColors`, `spacing` | Only if the guide defines them; they appear in the AI kit's tokens. Otherwise set both to `[]`. |
+| `uiColors`, `spacing` | Only if the guide defines them; they appear in the brand kit's tokens. Otherwise set both to `[]`. |
 
 Also update `index.html`: its `:root` line sets `--paper`, `--card`, `--ink`, `--muted`, `--badge`, `--badge-text` before the script runs. Set them to the `ui` colors (`background`, `surface`, `text`, `muted`, `accent`, `onAccent`) so the page does not flash the example colors. And change the line in `README.md` that says the repo ships set up for Megamind Labs.
 
 ### Empty is fine
 
-The Voice, Icons, Avatars, and Assets sections hide when they have nothing to show, and the AI kit's brief leaves out what the guide does not cover. Set a list to `[]` rather than guess. Messaging stays, with empty fields the person can fill in; set `messaging: false` only if they ask to hide it.
+The Voice, Icons, Avatars, and Assets sections hide when they have nothing to show, and the brand kit's brief leaves out what the guide does not cover. Set a list to `[]` rather than guess. Messaging stays, with empty fields the person can fill in; set `messaging: false` only if they ask to hide it.
 
 ## 4. Logos
 
@@ -122,7 +122,7 @@ Delete the example Inter Display files and `fonts/Inter-LICENSE.txt` unless the 
 
 Leave out fields you have no source for. The person can fill them in on the page and paste them back with "Copy for brand.config.js".
 
-`brief` fills the parts of the AI kit's brand brief that the rest of the config does not hold. Take each from the guide only, and leave out any the guide does not cover:
+`brief` fills the parts of the brand kit's brand brief that the rest of the config does not hold. Take each from the guide only, and leave out any the guide does not cover:
 
 - `about` (two or three sentences: what the brand is, who it is for, why it can be trusted) and `carries` (one line: mission, story, proof points). Without `about`, the brief uses `messaging.copy.core.summary`.
 - `voice`: one sentence on the overall register. The principles and the "we'd say" example come from the voice chapter.
@@ -138,7 +138,7 @@ Never name unreleased products or sub-brands the person has not cleared for shar
 
 1. Run `node tools/check.js` and fix every problem it lists. Read its notes too.
 2. Run `python3 -m http.server 8000` and open http://localhost:8000. If you have a browser, scroll through every section in the menu at desktop and phone widths, check the console for errors, and check that logos, icons, fonts, and chapter photos load, the white cover text is readable on its photo, and the colors and type match the guide. Without a browser, fetch every file the config references with curl and confirm each returns 200.
-3. Read the AI kit's brief preview through, and download the kit once to check the zip opens with README.md, brand-brief.md, tokens.json, tokens.css and logos/.
+3. Read the brand kit's brief preview through, and download the kit once to check the zip opens with README.md, brand-brief.md, tokens.json, tokens.css and logos/.
 4. Delete `.brand-setup/`.
 
 ## 9. Report

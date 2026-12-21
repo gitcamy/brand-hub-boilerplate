@@ -1,4 +1,4 @@
-// Checks brand.config.js (colors, fonts, logos, guide, messaging, AI kit) and the files it points to. Run from the repo root: node tools/check.js
+// Checks brand.config.js (colors, fonts, logos, guide, messaging, brand kit) and the files it points to. Run from the repo root: node tools/check.js
 // Prints problems and exits with 1 if there are any. Works without a browser.
 const fs = require('fs');
 global.window = {};
@@ -50,7 +50,7 @@ if (ui.font && families.indexOf(ui.font) < 0) bad('ui.font "' + ui.font + '" is 
 const pal = (B.palette || []).map((p) => p.hex.toUpperCase());
 (B.palette || []).forEach((p) => { if (!hex(p.hex)) bad('palette ' + p.name + ': bad hex ' + p.hex); });
 const vars = {};
-const addVar = (v, where) => { if (!v) return; if (vars[v]) notes.push('CSS variable ' + v + ' is used by ' + vars[v] + ' and ' + where + '; the AI kit\'s tokens.css keeps the first'); else vars[v] = where; };
+const addVar = (v, where) => { if (!v) return; if (vars[v]) notes.push('CSS variable ' + v + ' is used by ' + vars[v] + ' and ' + where + '; the brand kit\'s tokens.css keeps the first'); else vars[v] = where; };
 (B.palette || []).forEach((p) => addVar(p.cssVar, 'palette ' + p.name));
 (B.scales || []).forEach((s) => s.steps.forEach((st) => { if (!hex(st[1])) bad('scale ' + s.name + ' ' + st[0] + ': bad hex ' + st[1]); addVar(st[2], 'scale ' + s.name + ' ' + st[0]); }));
 (B.uiColors || []).forEach((u) => addVar(u.cssVar, 'UI color ' + u.name));
@@ -132,7 +132,7 @@ list(B.lockups, 'lockups').forEach((a) => file(a && a.file, 'lockup ' + ((a && a
 list(B.backgrounds, 'backgrounds').forEach((a) => file(a && a.file, 'background ' + ((a && a.name) || (a && a.file))));
 list(B.avatarMarks, 'avatarMarks').forEach((id) => { if (!(B.logos || []).some((l) => l.id === id)) bad('avatarMarks "' + id + '" is not a logo id'); });
 
-// AI kit: logo colors, and the brief's own fields (text, or lists of text, and color pairs)
+// Brand kit: logo colors, and the brief's own fields (text, or lists of text, and color pairs)
 list(B.logoColors, 'logoColors').forEach((h) => { if (!hex(h)) bad('logoColors: bad hex ' + h); else if (pal.indexOf(h.toUpperCase()) < 0) notes.push('logoColors ' + h + ' is not in the palette'); });
 if (B.brief != null) {
   const BR = B.brief, KNOWN = ['about', 'carries', 'voice', 'fontSource', 'logoMeaning', 'clearSpace', 'minSize', 'misuse', 'neverCombine', 'includeFonts'];

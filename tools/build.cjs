@@ -42,7 +42,7 @@ const unpack = 'window.hubFiles={};for(const [file,[type,b64]] of Object.entries
 let html = read('index.html');
 const swap = (tag, body) => { if (!html.includes(tag)) throw Error('index.html no longer has ' + tag); html = html.replace(tag, () => body); };
 swap('<link rel="stylesheet" href="guide.css">', '<style>' + read('guide.css').replace(/<\/(style)/gi, '<\\/$1') + '</style>');
-// JSZip (for the AI kit download) goes in too, since the portable file has no vendor/ folder to load it from.
+// JSZip (for the brand kit download) goes in too, since the portable file has no vendor/ folder to load it from.
 swap('<script src="brand.config.js"></script>', '<script>' + unpack + '</script><script>' + safe(read('vendor/jszip.min.js')) + '</script><script>' + safe(read('brand.config.js')) + '</script>');
 for (const script of ['guide.js', 'messaging.js', 'app.js']) swap('<script src="' + script + '"></script>', '<script>' + safe(read(script)) + '</script>');
 fs.writeFileSync(out + '.html', html);

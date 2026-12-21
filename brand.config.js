@@ -70,10 +70,12 @@ window.BRAND = {
     // Vertical metrics as a fraction of the font size. Used to place exported text.
     metrics: { ascent: 0.969, descent: 0.242 },
     note: 'One typeface, Inter Display, with stylistic alternates and disambiguation on. Roles differ by weight, tracking, and leading.',
+    // use (optional): when to reach for this font, shown under its specimen. Most useful when a brand has two or more fonts.
+    use: 'Everything: headlines, body copy, labels and interface text. Set roles apart by weight, tracking and leading.',
     glyphs: 'Aa Bb Cc Dd Ee Ff Gg Hh Ii Jj Kk Ll Mm Nn Oo Pp Qq Rr Ss Tt Uu Vv Ww Xx Yy Zz 1 2 3 4 5 6 7 8 9 0',
   },
 
-  // Core palette. `short` is used in labels and filenames. cssVar names the CSS variable in the AI kit's tokens.css.
+  // Core palette. `short` is used in labels and filenames. cssVar names the CSS variable in the brand kit's tokens.css.
   palette: [
     { name: 'Pure Black', short: 'Black', role: 'Primary background', hex: '#000000', cssVar: '--black' },
     { name: 'Pure White', short: 'White', role: 'Primary text', hex: '#FFFFFF', cssVar: '--white' },
@@ -82,7 +84,7 @@ window.BRAND = {
     { name: 'Cool Steel', short: 'Steel', role: 'Secondary text', hex: '#8899A6', cssVar: '--cool-steel' },
   ],
 
-  // Tint and shade scales. Each step is [label, hex, cssVar]; cssVar is used in the AI kit's tokens.css. Leave the array empty to hide the section.
+  // Tint and shade scales. Each step is [label, hex, cssVar]; cssVar is used in the brand kit's tokens.css. Leave the array empty to hide the section.
   scales: [
     { name: 'Lime', steps: [['50', '#FDFFF5', '--lime-50'], ['100', '#FAFEEA', '--lime-100'], ['200', '#F5FDD5', '--lime-200'], ['300', '#F0FCBE', '--lime-300'], ['400', '#E9FAA2', '--lime-400'], ['500', '#E3F988', '--lime-500'], ['600', '#B6C76D', '--lime-600'], ['700', '#889552', '--lime-700'], ['800', '#4F5730', '--lime-800'], ['900', '#292D18', '--lime-900']] },
     { name: 'Blue', steps: [['50', '#F5F9FF', '--blue-50'], ['100', '#EAF1FF', '--blue-100'], ['200', '#D5E4FE', '--blue-200'], ['300', '#BED5FE', '--blue-300'], ['400', '#A2C3FD', '--blue-400'], ['500', '#88B2FD', '--blue-500'], ['600', '#6D8ECA', '--blue-600'], ['700', '#526B98', '--blue-700'], ['800', '#303E59', '--blue-800'], ['900', '#18202E', '--blue-900']] },
@@ -205,7 +207,7 @@ window.BRAND = {
     },
   },
 
-  // The AI kit, the last section: a brand brief to paste into an AI tool, and a zip with the brief, tokens and logos.
+  // The brand kit, the last section: a brand brief to paste into an AI tool, and a zip with the brief, tokens and logos.
   // Most of it comes from the rest of this file. brief holds what the rest does not, taken from the guide only: leave out
   // anything the guide does not cover, and the brief leaves that line out too.
   //   about: who the brand is, in two or three sentences (without it, messaging.copy.core.summary is used)
@@ -225,7 +227,7 @@ window.BRAND = {
     misuse: ['stretch, rotate or outline the logo', 'add shadows, glows or other effects', 'set the logo in more than one color'],
   },
 
-  // Only in the AI kit's tokens, for developers and design tools. Neither shows elsewhere in the hub.
+  // Only in the brand kit's tokens, for developers and design tools. Neither shows elsewhere in the hub.
   // Extra UI colors outside the core palette, for the website or product.
   uiColors: [
     { name: 'Grey', hex: '#999999', cssVar: '--grey' },
