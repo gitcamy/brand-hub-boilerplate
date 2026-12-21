@@ -282,6 +282,7 @@
         }
         card.append(ch); rows.forEach(function (r) { card.append(r); }); cards.append(card);
       });
+      cards.classList.toggle('solo', cards.querySelectorAll('.m-card').length === 1);
       if (!cards.children.length) cards.append(empty('No channel copy yet. Add it to messaging.copy in brand.config.js.'));
       var note = 'The exact words each channel uses.';
       if (live && live.ok && checked) note = differ ? differ + ' of ' + checked + ' lines checked against ' + site() + (differ === 1 ? ' no longer matches' : ' no longer match') + ' the guide. Use the guide\'s wording; the site needs updating.' : 'Every line checked against ' + site() + ' matches the guide.';
