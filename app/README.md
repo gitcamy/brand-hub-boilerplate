@@ -47,7 +47,7 @@ The hub is copied in when `npm run dev` starts, so restart it after changing the
 Point the import at a brand hub folder, one with `brand.config.js` and its `logos/`, `fonts/`, `icons/` and `assets/`:
 
 ```bash
-npm run import -- ../../september-health-brand-hub
+npm run import -- ../../my-brand-hub
 ```
 
 Add `--remote` to import into the deployed app instead of the local one. Importing a brand again updates its settings
