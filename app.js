@@ -1,33 +1,39 @@
-/* Brand hub: logos, colors, type, icons, avatars, assets, DESIGN.md. Everything is driven by window.BRAND (brand.config.js). */
+/* Brand hub: messaging, logos, colors, type, icons, avatars, assets, AI kit. Everything is driven by window.BRAND (brand.config.js).
+   guide.js builds the cover, chapter openings, navigation and downloads around these sections; messaging.js builds Messaging. */
 (function () {
   var B = window.BRAND;
   var $ = function (i) { return document.getElementById(i); };
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  // In the standalone build (tools/build.cjs) every file is packed into the page; hubFiles maps its path to a blob URL.
+  function resolveAsset(path) { return (window.hubFiles && window.hubFiles[path]) || path; }
 
   /* ---------- theme, fonts, header ---------- */
   var root = document.documentElement.style;
   root.setProperty('--paper', B.ui.background); root.setProperty('--card', B.ui.surface); root.setProperty('--ink', B.ui.text);
-  root.setProperty('--muted', B.ui.muted); root.setProperty('--accent', B.ui.accent); root.setProperty('--on-accent', B.ui.onAccent);
+  // The hub's controls are set in the text color. The accent is kept for the brand mark's badge and a few highlights.
+  root.setProperty('--muted', B.ui.muted); root.setProperty('--badge', B.ui.accent); root.setProperty('--badge-text', B.ui.onAccent);
   // Every brand font is loaded here: the main font, then additionalFonts. ui.font (a family name) sets the hub's own text font.
   var ALLFONTS = [{ family: B.font.family, fallback: B.font.fallback, files: B.font.files, weightNames: B.font.weightNames, features: B.font.features, metrics: B.font.metrics, main: true }].concat(B.additionalFonts || []);
   function fontByFamily(name) { return ALLFONTS.filter(function (f) { return f.family === name; })[0]; }
   var uiF = fontByFamily(B.ui.font) || ALLFONTS[0];
   root.setProperty('--brand-font', '"' + uiF.family + '", ' + (uiF.fallback || 'sans-serif'));
   root.setProperty('--brand-features', uiF.features || 'normal');
-  // Headings (the brand name, page and section titles) use the main font at the top type role's weight,
-  // or the heaviest weight up to 600 the main font has, so a font without a bold is never faked bold.
-  var mainW = Object.keys(B.font.files).map(Number).sort(function (a, b) { return a - b; });
-  var topRole = (B.typeRoles || [])[0], hw = topRole && !topRole.font && mainW.indexOf(topRole.weight) >= 0 ? topRole.weight : mainW.filter(function (w) { return w <= 600; }).pop() || mainW[0];
-  root.setProperty('--heading-font', '"' + B.font.family + '", ' + B.font.fallback);
+  // Headings (the brand name, the cover, chapter and section titles) use the font of the top type role, the brand's title
+  // style, or the main font when that role names none. The weight is the role's, or the heaviest up to 600 the font has,
+  // so a font without a bold is never faked bold.
+  var topRole = (B.typeRoles || [])[0], HEADF = (topRole && fontByFamily(topRole.font)) || ALLFONTS[0];
+  var headW = Object.keys(HEADF.files || {}).map(Number).sort(function (a, b) { return a - b; }); if (!headW.length) headW = [400];
+  var hw = topRole && headW.indexOf(topRole.weight) >= 0 ? topRole.weight : headW.filter(function (w) { return w <= 600; }).pop() || headW[0];
+  root.setProperty('--heading-font', '"' + HEADF.family + '", ' + (HEADF.fallback || 'sans-serif'));
   root.setProperty('--heading-weight', hw);
-  root.setProperty('--heading-features', (topRole && !topRole.font && topRole.features) || B.font.features || 'normal');
+  root.setProperty('--heading-features', (topRole && topRole.features) || HEADF.features || 'normal');
   var WEIGHTS = Object.keys(B.font.files).map(Number).sort(function (a, b) { return a - b; });
   var WN = B.font.weightNames || {};
   var faces = el('style');
-  faces.textContent = ALLFONTS.map(function (f) { return Object.keys(f.files || {}).map(function (w) { return '@font-face{font-family:"' + f.family + '";font-weight:' + w + ';font-style:normal;font-display:swap;src:url(' + f.files[w] + ')}'; }).join('\n'); }).join('\n');
+  faces.textContent = ALLFONTS.map(function (f) { return Object.keys(f.files || {}).map(function (w) { return '@font-face{font-family:"' + f.family + '";font-weight:' + w + ';font-style:normal;font-display:swap;src:url(' + resolveAsset(f.files[w]) + ')}'; }).join('\n'); }).join('\n');
   document.head.append(faces);
   document.title = B.name + ' brand hub';
-  $('brandName').textContent = B.name + ' brand hub';
+  $('brandName').textContent = B.name;
 
   /* ---------- helpers ---------- */
   var SHORT = {};
@@ -35,7 +41,7 @@
   function nm(h) { return SHORT[h.toUpperCase()] || h; }
   function slug(s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
   var toastT;
-  function toast(m) { var t = $('toast'); t.textContent = m; t.className = 'on'; clearTimeout(toastT); toastT = setTimeout(function () { t.className = ''; }, 2200); }
+  function toast(m) { var t = $('toast'); (document.querySelector('dialog[open]') || document.body).append(t); /* an open dialog sits above everything else */ t.textContent = m; t.className = 'on'; clearTimeout(toastT); toastT = setTimeout(function () { t.className = ''; }, 2200); }
   function copyText(t, what) {
     var bad = function () { toast('Copying was blocked by the browser.'); };
     try { navigator.clipboard.writeText(t).then(function () { toast('Copied ' + (what || t)); }, bad); } catch (e) { bad(); }
@@ -43,7 +49,7 @@
   function rgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }); }
   function lum(h) { var c = rgb(h).map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
   function ratio(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
-  function on(h) { return lum(h) > 0.4 ? '#000000' : '#FFFFFF'; }
+  function on(h) { return lum(h) > 0.179 ? '#000000' : '#FFFFFF'; }
   document.documentElement.style.colorScheme = lum(B.ui.background) < 0.4 ? 'dark' : 'light';
 
   // Rasterize an SVG string at exactly w x h pixels. The root width/height are rewritten first,
@@ -69,16 +75,19 @@
     try { navigator.clipboard.write([new ClipboardItem({ 'image/png': p })]).then(function () { toast('Image copied'); }, bad); } catch (e) { bad(); }
   }
   // Saves through a normal browser download. Inside a Claude artifact, uses its downloads capability instead.
+  // canSave says whether this view can save files at all: inside an artifact without the downloads capability, it cannot.
   var claudeDl = null;
-  if (window.claude && window.claude.use) window.claude.use('downloads').then(function (d) { claudeDl = d; }, function () {});
+  var canSave = window.claude && window.claude.use
+    ? Promise.resolve().then(function () { return window.claude.use('downloads'); }).then(function (d) { claudeDl = d; return !!d; }, function () { return false; })
+    : Promise.resolve(true);
   function save(name, data) {
-    Promise.resolve(data).then(function (d) {
+    canSave.then(function (ok) { if (!ok) { var e = new Error('unavailable'); e.code = 'unavailable'; throw e; } return data; }).then(function (d) {
       if (claudeDl) return claudeDl.save({ filename: name, data: d });
       var blob = d instanceof Blob ? d : new Blob([d], { type: /\.svg$/.test(name) ? 'image/svg+xml' : 'application/octet-stream' });
       var a = document.createElement('a'), url = URL.createObjectURL(blob);
       a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
-    }).then(function () { toast('Saved ' + name); }, function (e) { toast(e && e.code === 'declined' ? 'Download cancelled.' : 'Could not save the file.'); });
+    }).then(function () { toast('Saved ' + name); }, function (e) { toast(e && e.code === 'declined' ? 'Download cancelled.' : e && e.code === 'unavailable' ? 'Downloads are not available in this view. Open the hub in a browser to download.' : e && e.message === 'logos' ? 'Some logo files did not load, so the kit was not made. Reload the page and try again.' : 'Could not save the file.'); });
   }
   function act(label, fn) { var b = el('button', 'act', label); b.type = 'button'; b.addEventListener('click', fn); return b; }
   function seg(id, cur, fn) {
@@ -98,71 +107,107 @@
     });
     paint(cur); return paint;
   }
-  var HEXES = B.palette.map(function (p) { return p.hex; });
+  var HEXES = B.palette.map(function (p) { return p.hex; }); if (!HEXES.length) HEXES = [B.ui.text];
+  // The colors a logo may be used in: logoColors from the guide, or else every palette color. The Logo section and the AI kit both use this.
+  var LOGO_COLORS = (Array.isArray(B.logoColors) && B.logoColors.length ? B.logoColors : HEXES).map(function (h) { return h.toUpperCase(); });
 
-  /* ---------- routing ---------- */
-  var PAGES = ['logos', 'colors', 'type', 'icons', 'avatars', 'assets', 'design'];
-  // Pages with nothing to show (no icons, no avatars, no assets) are dropped from the menu.
-  function dropPage(p) {
-    var i = PAGES.indexOf(p); if (i < 0) return; PAGES.splice(i, 1); $('p-' + p).hidden = true;
-    var a = document.querySelector('#main a[href="#' + p + '"]'); if (a) a.hidden = true;
-  }
-  function route() {
-    var h = (location.hash || '#logos').slice(1); if (PAGES.indexOf(h) < 0) h = 'logos';
-    PAGES.forEach(function (p) { $('p-' + p).hidden = p !== h; });
-    document.querySelectorAll('#main a').forEach(function (a) { if (a.getAttribute('href') === '#' + h) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    window.scrollTo(0, 0);
-    if (h === 'type' && typeof fit === 'function') fit();
-  }
-  window.addEventListener('hashchange', route);
+  /* ---------- sections ---------- */
+  // The sections of the page, in order. guide.js adds the cover and any chapters from the config around them.
+  var PAGES = ['messaging', 'logos', 'colors', 'type', 'icons', 'avatars', 'assets', 'ai-kit'];
+  // Sections with nothing to show (no icons, no avatars, no assets) are left out of the page and the menu.
+  function dropPage(p) { var i = PAGES.indexOf(p); if (i < 0) return; PAGES.splice(i, 1); $('p-' + p).hidden = true; }
+  if (!(B.logos || []).length) dropPage('logos');
+  if (!B.palette.length) dropPage('colors');
+  if (B.hideType) dropPage('type');
 
   /* ---------- logos (loaded from the SVG files named in the config) ---------- */
-  var LOGOS = [], logoColor = B.defaultLogoColor || HEXES[0], logoPx = B.defaultPngWidth || 4000;
+  var LOGOS = [], logoColor = (B.defaultLogoColor && LOGO_COLORS.indexOf(B.defaultLogoColor.toUpperCase()) >= 0 ? B.defaultLogoColor.toUpperCase() : LOGO_COLORS[0]), logoPx = B.defaultPngWidth || 4000;
   function loadLogo(L) {
-    return fetch(L.file).then(function (r) { if (!r.ok) throw new Error(L.file); return r.text(); }).then(function (txt) {
+    return fetch(resolveAsset(L.file)).then(function (r) { if (!r.ok) throw new Error(L.file); return r.text(); }).then(function (txt) {
       var doc = new DOMParser().parseFromString(txt, 'image/svg+xml'), svg = doc.documentElement;
       var vb = (svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
       if (vb.length !== 4) throw new Error(L.file + ' needs a viewBox');
+      cleanSvg(svg);
       svg.querySelectorAll('[fill]').forEach(function (n) { if (n.getAttribute('fill') !== 'none') n.removeAttribute('fill'); });
       svg.querySelectorAll('[style]').forEach(function (n) { n.style.removeProperty('fill'); });
       var ser = new XMLSerializer(), inner = '';
       svg.childNodes.forEach(function (n) { inner += ser.serializeToString(n); });
-      return { id: L.id, n: L.name, d: L.description || '', sr: svg.getAttribute('shape-rendering') || '', vb: vb, inner: inner.replace(/ xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, ''), pngScale: L.pngScale || 1, grid: L.pixelGrid || 0 };
+      return { id: L.id, n: L.name, d: L.description || '', inverse: L.inverse || '', dark: !!L.dark, sr: svg.getAttribute('shape-rendering') || '', vb: vb, inner: inner.replace(/ xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, ''), pngScale: L.pngScale || 1, grid: L.pixelGrid || 0 };
+    });
+  }
+  // Logos and icons go into the page as markup, so keep only drawing elements, and drop event handlers and outside links.
+  var SVG_OK = /^(svg|g|path|rect|circle|ellipse|line|polyline|polygon|defs|clippath|mask|pattern|symbol|use|lineargradient|radialgradient|stop|title|desc|text|tspan|filter|fe[a-z]+|style)$/i;
+  function cleanSvg(svg) {
+    Array.prototype.slice.call(svg.querySelectorAll('*')).forEach(function (n) {
+      if (!SVG_OK.test(n.localName)) { n.remove(); return; }
+      Array.prototype.slice.call(n.attributes).forEach(function (a) {
+        var name = a.name.toLowerCase(), v = a.value.replace(/\s+/g, '').toLowerCase();
+        if (name.indexOf('on') === 0 || (/(^|:)href$/.test(name) && v.charAt(0) !== '#') || v.indexOf('javascript:') >= 0) n.removeAttribute(a.name);
+      });
     });
   }
   function logoSvg(L, c) { return '<svg xmlns="http://www.w3.org/2000/svg" width="' + L.vb[2] + '" height="' + L.vb[3] + '" viewBox="' + L.vb.join(' ') + '" fill="' + c + '"' + (L.sr ? ' shape-rendering="' + L.sr + '"' : '') + '>' + L.inner + '</svg>'; }
   function lsize(L) { var pw = logoPx * L.pngScale; if (L.grid) pw = Math.round(pw / L.grid) * L.grid; pw = Math.round(pw); return [pw, Math.round(pw * L.vb[3] / L.vb[2])]; }
   function lname(L, c, ext) { return B.slug + '-' + L.id + '-' + slug(nm(c)) + '.' + ext; }
+  // A logo can name its version for dark backgrounds (inverse: logo id), and that version is marked dark: true.
+  // Some marks, such as a badge with its art cut out of a filled circle, read as a negative when they sit on a background
+  // darker than themselves; the inverse fills the art instead. markFor picks the right one for a background and color.
+  function isLight(h) { return lum(h) > 0.179; }
+  function byId(id) { return LOGOS.filter(function (x) { return x.id === id; })[0]; }
+  function markFor(L, bg, color) {
+    if (!L) return L;
+    var inv = L.inverse && byId(L.inverse);
+    return inv && lum(bg) < lum(color) ? inv : L;
+  }
+  var SHADES = (B.palette || []).map(function (p) { return p.hex; }).concat(['#000000', '#FFFFFF']);
+  var DARKEST = SHADES.slice().sort(function (a, b) { return lum(a) - lum(b); })[0];
+  // Whether a logo reads right in a color: a dark-background version needs a darker brand color to sit on, and a logo
+  // that has a dark-background version needs a lighter one. Other logos suit every color.
+  function fits(L, c) {
+    var dark = L.dark, light = !L.dark && L.inverse && byId(L.inverse);
+    if (!dark && !light) return true;
+    return SHADES.some(function (h) { return (dark ? lum(h) < lum(c) : lum(h) > lum(c)) && ratio(h, c) >= 3; }); // 3:1, the WCAG minimum for graphics
+  }
   function drawLogos() {
     var g = $('logoGrid'); g.textContent = '';
     LOGOS.forEach(function (L) {
-      var card = el('div', 'lcard'), prev = el('div', 'lprev');
-      prev.style.background = ratio(logoColor, B.ui.background) < 2.5 ? on(logoColor) : B.ui.background; prev.innerHTML = logoSvg(L, logoColor);
+      var card = el('div', 'lcard'), prev = el('div', 'lprev'), hint = '';
+      var bg = L.dark ? DARKEST : ratio(logoColor, B.ui.background) < 2.5 ? on(logoColor) : B.ui.background;
+      if (!L.dark && L.inverse && byId(L.inverse) && lum(bg) < lum(logoColor)) bg = '#FFFFFF';
+      // Each version only comes in the colors it reads right in; for the others, say which version to use.
+      if (!fits(L, logoColor)) hint = L.dark ? 'This version is for dark backgrounds. Pick a lighter color to see it.' : 'In ' + nm(logoColor) + ', use ' + byId(L.inverse).n + ', on a dark background.';
+      prev.style.background = hint ? B.ui.surface : bg;
+      if (hint) { prev.classList.add('lhint'); prev.append(el('p', 'muted', hint)); } else prev.innerHTML = logoSvg(L, logoColor);
       var meta = el('div', 'lmeta'), info = el('div'); info.append(el('b', null, L.n), el('span', null, L.d + ' PNG: ' + lsize(L).join(' x ') + 'px.'));
       var a = el('div', 'acts');
       a.append(act('Copy SVG', function () { copyText(logoSvg(L, logoColor), L.n + ' SVG'); }),
         act('Download SVG', function () { save(lname(L, logoColor, 'svg'), logoSvg(L, logoColor)); }),
         act('Copy PNG', function () { var z = lsize(L); copyPng(svgToPng(logoSvg(L, logoColor), z[0], z[1])); }),
         act('Download PNG', function () { var z = lsize(L); save(lname(L, logoColor, 'png'), svgToPng(logoSvg(L, logoColor), z[0], z[1])); }));
+      if (hint) a.hidden = true;
       meta.append(info, a); card.append(prev, meta); g.append(card);
     });
   }
-  swatches($('logoColors'), HEXES, logoColor, function (h) { logoColor = h; drawLogos(); });
+  swatches($('logoColors'), LOGO_COLORS, logoColor, function (h) { logoColor = h; drawLogos(); });
   (B.pngWidths || [2000, 4000, 8000]).forEach(function (w) { segBtn('logoPx', w, w + 'px'); });
   seg('logoPx', logoPx, function (v) { logoPx = +v; drawLogos(); });
 
   /* ---------- colors ---------- */
   var copyAs = 'hex';
   function fmt(h) { return copyAs === 'rgb' ? 'rgb(' + rgb(h).join(', ') + ')' : h; }
-  seg('copyAs', 'hex', function (v) { copyAs = v; });
+  // The palette cards show their color in the format Copy as is set to, so what is copied can be read first.
+  seg('copyAs', 'hex', function (v) { copyAs = v; document.querySelectorAll('#pal code[data-hex]').forEach(function (c) { c.textContent = fmt(c.getAttribute('data-hex')); }); });
   function tile(box, bg, fg, title, sub, fn) { var b = el('button', 'tile'); b.type = 'button'; b.style.background = bg; b.style.color = fg; b.append(el('b', null, title), el('small', null, sub)); b.addEventListener('click', fn); $(box).append(b); }
   B.palette.forEach(function (p) {
     var b = el('button', 'pc'); b.type = 'button'; b.style.background = p.hex; b.style.color = on(p.hex);
-    b.append(el('b', null, p.name), el('small', null, p.role || ''), el('code', null, p.hex));
+    var code = el('code', null, fmt(p.hex)); code.setAttribute('data-hex', p.hex);
+    b.append(el('b', null, p.name), el('small', null, p.role || ''), code);
     b.addEventListener('click', function () { copyText(fmt(p.hex)); }); $('pal').append(b);
   });
   $('pal').style.gridTemplateColumns = 'repeat(' + Math.min(B.palette.length, 6) + ',1fr)';
-  (B.scales || []).forEach(function (s) {
+  // UI colors (extra colors for the website or product) show as one more row, so every color in the AI kit's tokens is on this page.
+  var SHOWN_SCALES = (B.scales || []).concat((B.uiColors || []).length ? [{ name: 'UI', steps: B.uiColors.map(function (u) { return [u.name, u.hex]; }) }] : []);
+  SHOWN_SCALES.forEach(function (s) {
     var row = el('div', 'srow'); row.style.gridTemplateColumns = '72px repeat(' + s.steps.length + ',1fr)'; row.append(el('span', 'nm', s.name));
     s.steps.forEach(function (st) {
       var b = el('button', 'sc'); b.type = 'button'; b.style.background = st[1]; b.style.color = on(st[1]); b.title = s.name + ' ' + st[0] + ' ' + st[1];
@@ -202,18 +247,18 @@
   SIZES.forEach(function (s, i) { segBtn('cgSize', i, s.name); });
   seg('cgSize', 0, function (v) { cgSize = SIZES[+v]; drawCg(); });
   drawCg();
-  [['scales', B.scales], ['combos', B.pairs]].forEach(function (x) { if (!x[1] || !x[1].length) $(x[0]).closest('.hsec').hidden = true; });
+  [['scales', SHOWN_SCALES], ['combos', B.pairs]].forEach(function (x) { if (!x[1] || !x[1].length) $(x[0]).closest('.hsec').hidden = true; });
 
   /* ---------- type ---------- */
   var ROLES = B.typeRoles || [];
   function role(id) { return ROLES.filter(function (x) { return x.id === id; })[0]; }
-  // One specimen per brand font: its name and the glyph line, each set in that font.
-  ALLFONTS.forEach(function (f, k) {
+  // One specimen per brand font: its name and the glyph line, each set in that font. The title font comes first.
+  [HEADF].concat(ALLFONTS.filter(function (f) { return f !== HEADF; })).forEach(function (f, k) {
     var stack = '"' + f.family + '", ' + (f.fallback || 'sans-serif'), ws = Object.keys(f.files || {}).map(Number).sort(function (a, b) { return a - b; });
     var w = k === 0 ? +getComputedStyle(document.documentElement).getPropertyValue('--heading-weight') || ws[0] : (ws.indexOf(400) >= 0 ? 400 : ws[0]);
     var box = el('div'), name = el('p', 'spec', f.family), gl = el('p', 'glyphs', f.glyphs || B.font.glyphs || '');
     name.style.fontFamily = gl.style.fontFamily = stack; name.style.fontWeight = w;
-    name.style.fontFeatureSettings = (k === 0 && ROLES[0] && !ROLES[0].font && ROLES[0].features) || f.features || 'normal';
+    name.style.fontFeatureSettings = (k === 0 && ROLES[0] && ROLES[0].features) || f.features || 'normal';
     box.append(name, gl); $('specs').append(box);
   });
   /* type tester: free text, a type role preset, and font, weight, size, tracking, leading controls */
@@ -223,16 +268,7 @@
   // A type role can name its font with `font` (a family name); otherwise it uses the main font.
   function roleFont(r) { var i = -1; FONTS.forEach(function (f, k) { if (r && r.font && f.name === r.font) i = k; }); return i < 0 ? 0 : i; }
   if (FONTS.length < 2) $('ttFont').closest('.tf').hidden = true;
-  // A specimen (name and glyphs) for each additional brand font, under the main one.
-  var specAt = $('glyphs');
-  FONTS.slice(1).forEach(function (f, i) {
-    var ws = Object.keys(f.files).map(Number).sort(function (a, b) { return a - b; });
-    var sp = el('p', 'spec', f.name), gl = el('p', 'glyphs', (B.additionalFonts[i].glyphs || B.font.glyphs || ''));
-    sp.style.fontFamily = gl.style.fontFamily = f.stack;
-    sp.style.fontWeight = gl.style.fontWeight = ws[0] || 400; sp.style.letterSpacing = '0'; sp.style.marginTop = '32px';
-    sp.style.fontFeatureSettings = gl.style.fontFeatureSettings = f.features || 'normal';
-    specAt.after(sp, gl); specAt = gl;
-  });
+  if (!ROLES.length) $('ttRole').closest('.tf').hidden = true;
   var tr0 = ROLES[0] || { size: 48, weight: WEIGHTS[0], track: 0, leading: 1.2 };
   var TT = { color: B.ui.text, role: tr0.id || '', font: roleFont(tr0), size: tr0.size, weight: tr0.weight, track: tr0.track, lead: tr0.leading, features: tr0.features || B.font.features || 'normal' };
   function roleLabel(r) { var f = FONTS[roleFont(r)], n = f.wn[r.weight]; return r.name + '  ·  ' + (FONTS.length > 1 ? f.name + '  ·  ' : '') + r.size + (r.mobile ? '/' + r.mobile : '') + 'px  ·  ' + (n ? n + ' ' : '') + r.weight + '  ·  ' + r.track + '%  ·  ' + r.leading + (r.use ? '  ·  ' + r.use : ''); }
@@ -240,14 +276,14 @@
   function weightsFor(f) { return Object.keys(f.files).map(Number).sort(function (a, b) { return a - b; }); }
   function wname(w) { var n = FONTS[TT.font].wn[w]; return (n ? n + ' ' : '') + w; }
   function fillWeights() {
-    var ws = weightsFor(FONTS[TT.font]), box = $('ttWeight'); box.textContent = '';
+    var ws = weightsFor(FONTS[TT.font]); if (!ws.length) ws = [400]; var box = $('ttWeight'); box.textContent = '';
     if (ws.indexOf(TT.weight) < 0) TT.weight = ws.reduce(function (a, b) { return Math.abs(b - TT.weight) < Math.abs(a - TT.weight) ? b : a; });
     ws.forEach(function (w) { var o = el('option', null, wname(w)); o.value = w; box.append(o); });
     box.value = TT.weight;
   }
   function ttFeat() { return TT.font === roleFont(role(TT.role)) ? TT.features : FONTS[TT.font].features || 'normal'; }
-  // Grows the text box to fit its text. Skipped while the Typography tab is hidden (it would measure 0);
-  // it runs again when the tab opens and whenever the box changes width.
+  // Grows the text box to fit its text. Skipped while the section is not laid out (it would measure 0);
+  // guide.js calls it again once the page is built, and it runs whenever the box changes width.
   function fit() { var t = $('ttText'); if (!t.offsetParent) return; t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
   function drawTT() {
     var f = FONTS[TT.font], t = $('ttText');
@@ -286,7 +322,7 @@
   /* ---------- text as SVG (used by the type tester's exports) ---------- */
   var fontCache = {};
   function fontB64(url) {
-    if (!fontCache[url]) fontCache[url] = fetch(url).then(function (r) { if (!r.ok) throw new Error('font'); return r.arrayBuffer(); }).then(function (buf) { var u = new Uint8Array(buf), s = ''; for (var i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); });
+    if (!fontCache[url]) fontCache[url] = fetch(resolveAsset(url)).then(function (r) { if (!r.ok) throw new Error('font'); return r.arrayBuffer(); }).then(function (buf) { var u = new Uint8Array(buf), s = ''; for (var i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); });
     return fontCache[url];
   }
   function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
@@ -310,7 +346,7 @@
   /* ---------- icons and avatars ---------- */
   var shape = 'circle', IC = B.icon || {}, icPx = IC.size || 2048;
   function iconSvg(p) {
-    var L = LOGOS.filter(function (x) { return x.id === IC.logo; })[0] || LOGOS[LOGOS.length - 1]; if (!L) return '';
+    var L = markFor(byId(IC.logo) || LOGOS[LOGOS.length - 1], p[0], p[1]); if (!L) return '';
     var S = 1024, rx = shape === 'circle' ? S / 2 : shape === 'rounded' ? S * 0.18 : 0, f = IC.fill || 0.55;
     var k = S * f / Math.max(L.vb[2], L.vb[3]), tx = (S - L.vb[2] * k) / 2 - L.vb[0] * k, ty = (S - L.vb[3] * k) / 2 - L.vb[1] * k;
     return '<svg xmlns="http://www.w3.org/2000/svg" width="' + S + '" height="' + S + '" viewBox="0 0 ' + S + ' ' + S + '"><rect width="' + S + '" height="' + S + '" rx="' + rx + '" fill="' + p[0] + '"/><g transform="translate(' + tx.toFixed(2) + ' ' + ty.toFixed(2) + ') scale(' + k.toFixed(4) + ')" fill="' + p[1] + '">' + L.inner + '</g></svg>';
@@ -319,14 +355,36 @@
     var g = $('icGrid'); g.textContent = '';
     (B.pairs || []).forEach(function (p) {
       var c = el('div', 'ic'), pv = el('div'); pv.innerHTML = iconSvg(p);
-      var label = nm(p[1]) + ' on ' + nm(p[0]), fn = B.slug + '-icon-' + slug(label) + '-' + shape, a = el('div', 'acts');
+      var label = nm(p[1]) + ' on ' + nm(p[0]), fn = B.slug + '-' + (IC.logo || 'avatar') + '-' + slug(label) + '-' + shape, a = el('div', 'acts');
       a.append(act('Copy SVG', function () { copyText(iconSvg(p), 'icon SVG'); }), act('Copy PNG', function () { copyPng(svgToPng(iconSvg(p), icPx, icPx)); }),
         act('Download SVG', function () { save(fn + '.svg', iconSvg(p)); }), act('Download PNG', function () { save(fn + '.png', svgToPng(iconSvg(p), icPx, icPx)); }));
       c.append(pv, el('small', null, label), a); g.append(c);
     });
   }
   seg('icShape', shape, function (v) { shape = v; drawIcons(); });
-  if (!(B.pairs || []).length || !(B.logos || []).length) dropPage('avatars');
+  // avatarMarks (logo ids) offers more than one mark to place on the pairs. avatars lists finished avatar images from the guide.
+  // generateAvatars: false keeps only those supplied images.
+  var marks = B.avatarMarks || (IC.logo ? [IC.logo] : []);
+  if (marks.length > 1) {
+    var markSel = el('select'); markSel.id = 'avatarMark'; markSel.setAttribute('aria-label', 'Avatar logo');
+    marks.forEach(function (id) { var L = (B.logos || []).filter(function (l) { return l.id === id; })[0], o = el('option', null, (L && L.name) || id); o.value = id; markSel.append(o); });
+    markSel.addEventListener('change', function () { IC.logo = markSel.value; drawIcons(); });
+    $('icShape').parentElement.prepend(markSel);
+  }
+  if (marks.length) IC.logo = marks[0];
+  var generated = B.generateAvatars !== false && (B.pairs || []).length > 0 && (B.logos || []).length > 0;
+  if (!generated) {
+    $('icShape').parentElement.hidden = true; $('icGrid').hidden = true; $('icNote').hidden = true;
+    if (!(B.avatars || []).length) dropPage('avatars');
+  }
+  if ((B.avatars || []).length) {
+    var avBox = el('div', 'provided');
+    B.avatars.forEach(function (a) {
+      var card = el('a', 'file', a.name || fileName(a.file)), img = el('img');
+      img.src = resolveAsset(a.file); img.alt = ''; card.prepend(img); card.href = img.src; card.download = fileName(a.file); card.append(el('small', null, '↓')); avBox.append(card);
+    });
+    $('icGrid').before(avBox);
+  }
 
   /* icon set: single-color SVG icons from the config, recolored like the logos */
   var ISET = [], isColor = B.defaultIconColor || B.defaultLogoColor || HEXES[0], isPx = (B.iconSet && B.iconSet.pngSize) || 1024;
@@ -363,110 +421,355 @@
       try { c.getContext('2d').drawImage(img, 0, 0, w, h); c.toBlob(function (b) { b ? res(b) : rej(new Error('png')); }, 'image/png'); } catch (e) { rej(e); }
     });
   }
+  // The viewer: one image at full size, with arrows (and arrow keys) to step through the ones on show.
+  var visible = [], at = 0, viewer = $('viewer');
+  function showPhoto(n) {
+    if (!visible.length) return;
+    at = (n + visible.length) % visible.length;
+    var a = visible[at], url = resolveAsset(a.file);
+    $('photoName').textContent = a.name || fileName(a.file);
+    $('photo').src = url; $('photo').alt = a.name || '';
+    $('original').href = url; $('original').download = fileName(a.file);
+    $('counter').textContent = (at + 1) + ' / ' + visible.length;
+    if (!viewer.open) viewer.showModal();
+  }
+  $('next').addEventListener('click', function () { showPhoto(at + 1); });
+  $('prev').addEventListener('click', function () { showPhoto(at - 1); });
+  viewer.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight') showPhoto(at + 1); if (e.key === 'ArrowLeft') showPhoto(at - 1); });
   function drawAssets() {
     var g = $('asGrid'); g.textContent = '';
-    AITEMS.filter(function (a) { return asCat === 'All' || a.category === asCat; }).forEach(function (a) {
+    visible = AITEMS.filter(function (a) { return asCat === 'All' || a.category === asCat; });
+    visible.forEach(function (a, index) {
+      var open = el('button', 'openImage'); open.type = 'button'; open.setAttribute('aria-label', 'View ' + (a.name || fileName(a.file))); open.addEventListener('click', function () { showPhoto(index); });
       var card = el('div', 'ac'), img = el('img', 'ap' + (isSvg(a.file) ? ' svg' : '')), meta = el('div', 'am'), cap = el('small'), acts = el('div', 'acts');
-      img.src = a.file; img.alt = a.name || ''; img.loading = 'lazy'; img.decoding = 'async';
+      img.src = resolveAsset(a.file); img.alt = a.name || ''; img.loading = 'lazy'; img.decoding = 'async'; open.append(img);
       var dims = el('span');
       img.addEventListener('load', function () { if (!isSvg(a.file)) dims.textContent = img.naturalWidth + ' x ' + img.naturalHeight + 'px'; });
       cap.append(el('b', null, a.name || fileName(a.file)));
       if (a.credit) cap.append(el('span', 'cr', a.credit));
       cap.append(dims);
-      if (isSvg(a.file)) acts.append(act('Copy SVG', function () { fetch(a.file).then(function (r) { return r.text(); }).then(function (t) { copyText(t, 'SVG'); }, function () { toast('Could not load the file.'); }); }));
+      if (isSvg(a.file)) acts.append(act('Copy SVG', function () { fetch(resolveAsset(a.file)).then(function (r) { return r.text(); }).then(function (t) { copyText(t, 'SVG'); }, function () { toast('Could not load the file.'); }); }));
       acts.append(act(isSvg(a.file) ? 'Copy PNG' : 'Copy', function () { copyPng(assetPng(a, img)); }),
-        act('Download', function () { save(fileName(a.file), fetch(a.file).then(function (r) { if (!r.ok) throw new Error('file'); return r.blob(); })); }));
-      meta.append(cap, acts); card.append(img, meta); g.append(card);
+        act('Download', function () { save(fileName(a.file), fetch(resolveAsset(a.file)).then(function (r) { if (!r.ok) throw new Error('file'); return r.blob(); })); }));
+      meta.append(cap, acts); card.append(open, meta); g.append(card);
     });
   }
   var CATS = AITEMS.map(function (a) { return a.category; }).filter(function (c, i, all) { return c && all.indexOf(c) === i; });
   if (CATS.length > 1) {
     ['All'].concat(CATS).forEach(function (c) { var b = el('button', 'act', c); b.type = 'button'; b.setAttribute('aria-pressed', String(c === asCat)); b.addEventListener('click', function () { asCat = c; $('asCats').querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x.textContent === c)); }); drawAssets(); }); $('asCats').append(b); });
   } else $('asCats').hidden = true;
-  if (!AITEMS.length) dropPage('assets');
   drawAssets();
 
-  /* ---------- DESIGN.md: the technical specs as one Markdown file, built from the config ---------- */
-  function designMd() {
-    var L = [], pal = B.palette || [], sc = B.scales || [], ui = B.uiColors || [], sp = B.spacing || [];
-    function row(cells) { return '| ' + cells.join(' | ') + ' |'; }
-    function table(head, rows) { L.push(row(head), row(head.map(function () { return '---'; }))); rows.forEach(function (r) { L.push(row(r)); }); L.push(''); }
-    function rgbS(h) { return 'rgb(' + rgb(h).join(', ') + ')'; }
-    function v(x) { return x ? '`' + x + '`' : ''; }
-    function grade(r) { return r >= 7 ? 'AAA' : r >= 4.5 ? 'AA' : r >= 3 ? 'AA large text only' : 'Not for text'; }
-    function ff(f) { return '"' + f.family + '", ' + f.fallback; }
-    L.push('# ' + B.name + ' design system', '',
-      'The technical specs for the ' + B.name + ' brand: colors, type, spacing, and logos. Use these values instead of picking colors or sizes by eye. Generated by the ' + B.name + ' brand hub; do not edit by hand.', '');
-    L.push('## Rules', '',
-      '- Use only the colors listed here. Use palette colors first; scale steps and UI colors are for interface states and detail.',
-      '- Set text only in an approved color pair, and check the contrast column before using a pair for small text.',
-      '- Set type with the type styles below. Tracking and leading belong to each style; do not change them.',
-      '- Do not redraw, recolor in multiple colors, stretch, or add effects to the logos.');
-    if (sp.length) L.push('- Use spacing values from the spacing scale for padding, margins, and gaps.');
-    L.push('');
-    var vars = [];
-    pal.forEach(function (p) { if (p.cssVar) vars.push('  ' + p.cssVar + ': ' + p.hex + ';'); });
-    sc.forEach(function (s) { s.steps.forEach(function (st) { if (st[2]) vars.push('  ' + st[2] + ': ' + st[1] + ';'); }); });
-    ui.forEach(function (u) { if (u.cssVar) vars.push('  ' + u.cssVar + ': ' + u.hex + ';'); });
-    (B.gradients || []).forEach(function (g) { vars.push('  --gradient-' + slug(g.name) + ': linear-gradient(' + (g.angle == null ? 90 : g.angle) + 'deg, ' + g.from + ', ' + g.to + ');'); });
-    vars.push('  --font-brand: ' + ff(B.font) + ';');
-    (B.additionalFonts || []).forEach(function (f) { vars.push('  --font-' + slug(f.family) + ': ' + ff({ family: f.family, fallback: f.fallback || 'sans-serif' }) + ';'); });
-    sp.forEach(function (s) { vars.push('  --space-' + s[0] + ': ' + s[1] + 'px;'); });
-    // One declaration per variable name: the first one wins (a palette color over a scale step of the same name).
-    var seen = {}; vars = vars.filter(function (d) { var k = d.trim().split(':')[0]; if (seen[k]) return false; seen[k] = 1; return true; });
-    L.push('## CSS variables', '', 'Paste into the global stylesheet.', '', '```css', ':root {'); L.push.apply(L, vars); L.push('}', '```', '');
-    L.push('## Colors', '', '### Palette', '');
-    table(['Name', 'Role', 'HEX', 'RGB', 'CSS variable'], pal.map(function (p) { return [p.name, p.role || '', '`' + p.hex + '`', '`' + rgbS(p.hex) + '`', v(p.cssVar)]; }));
-    if (sc.length) { L.push('### Scales', '', 'Tints and shades of the brand colors, light (50) to dark.', '');
-      sc.forEach(function (s) { L.push('**' + s.name + '**', ''); table(['Step', 'HEX', 'CSS variable'], s.steps.map(function (st) { return [st[0], '`' + st[1] + '`', v(st[2])]; })); }); }
-    if (ui.length) { L.push('### UI colors', '', 'Extra colors for the website or product interface. Not part of the core palette.', '');
-      table(['Name', 'HEX', 'CSS variable'], ui.map(function (u) { return [u.name, '`' + u.hex + '`', v(u.cssVar)]; })); }
-    if ((B.pairs || []).length) { L.push('### Approved color pairs', '', 'The only background and text combinations to use. Contrast is the WCAG ratio.', '');
-      table(['Background', 'Text', 'Contrast', 'WCAG'], B.pairs.map(function (p) { var r = ratio(p[0], p[1]); return [nm(p[0]) + ' `' + p[0] + '`', nm(p[1]) + ' `' + p[1] + '`', r.toFixed(1) + ':1', grade(r)]; })); }
-    if ((B.gradients || []).length) { L.push('### Gradients', '');
-      table(['Name', 'CSS'], B.gradients.map(function (g) { return [g.name, '`linear-gradient(' + (g.angle == null ? 90 : g.angle) + 'deg, ' + g.from + ', ' + g.to + ')`']; })); }
-    L.push('## Typography', '', '- Typeface: **' + B.font.family + '**' + (B.font.note ? '. ' + B.font.note : ''),
-      '- Font stack: `' + ff(B.font) + '`',
-      '- Weights: ' + WEIGHTS.map(function (w) { return (WN[w] ? WN[w] + ' ' : '') + w; }).join(', '),
-      '- Files: ' + WEIGHTS.map(function (w) { return '`' + B.font.files[w] + '`'; }).join(', '));
-    if (B.font.features && B.font.features !== 'normal') L.push('- OpenType features for body text: `font-feature-settings: ' + B.font.features + ';`');
-    (B.additionalFonts || []).forEach(function (f) { L.push('- Also: **' + f.family + '**, stack `' + ff({ family: f.family, fallback: f.fallback || 'sans-serif' }) + '`'); });
-    L.push('');
-    if (ROLES.length) {
-      L.push('### Type styles', '', 'Sizes are web defaults (desktop / mobile). Decks and social scale the size, but weight, tracking, and leading stay the same.', '');
-      var multi = (B.additionalFonts || []).length > 0;
-      function rFam(r) { return r.font && r.font !== B.font.family ? r.font : B.font.family; }
-      function rVar(r) { return rFam(r) === B.font.family ? 'var(--font-brand)' : 'var(--font-' + slug(rFam(r)) + ')'; }
-      table(['Style', 'Use'].concat(multi ? ['Font'] : []).concat(['Size', 'Weight', 'Tracking', 'Leading']), ROLES.map(function (r) { return [r.name, r.use || ''].concat(multi ? [rFam(r)] : []).concat([r.size + 'px' + (r.mobile ? ' / ' + r.mobile + 'px' : ''), (function (n) { return (n ? n + ' ' : '') + r.weight; })(((fontByFamily(rFam(r)) || {}).weightNames || {})[r.weight]), r.track + '% (`' + (r.track / 100) + 'em`)', String(r.leading)]); }));
-      L.push('```css');
-      ROLES.forEach(function (r) {
-        L.push('.type-' + (r.id || slug(r.name)) + ' {', '  font-family: ' + rVar(r) + ';', '  font-size: ' + r.size + 'px;', '  font-weight: ' + r.weight + ';', '  letter-spacing: ' + (r.track / 100) + 'em;', '  line-height: ' + r.leading + ';');
-        if (r.features) L.push('  font-feature-settings: ' + r.features + ';');
-        L.push('}');
-        if (r.mobile) L.push('@media (max-width: 640px) { .type-' + (r.id || slug(r.name)) + ' { font-size: ' + r.mobile + 'px; } }');
-      });
-      L.push('```', '');
-    }
-    if (sp.length) { L.push('## Spacing', '', 'Use these steps for padding, margins, and gaps.', '');
-      table(['Token', 'px', 'rem', 'CSS variable'], sp.map(function (s) { return ['space-' + s[0], String(s[1]), String(s[1] / 16), '`--space-' + s[0] + '`']; })); }
-    if ((B.logos || []).length) { L.push('## Logos', '', 'Single-color SVGs. Use them in one palette color at a time, on a background from an approved pair.', '');
-      table(['Logo', 'When to use', 'File'], B.logos.map(function (l) { return [l.name, l.description || '', '`' + l.file + '`']; })); }
-    return L.join('\n');
+  /* ---------- backgrounds: images from the guide that sit behind content (gradients, textures), shown with the colors ---------- */
+  var BGS = Array.isArray(B.backgrounds) ? B.backgrounds.filter(function (a) { return a && a.file; }) : [];
+  BGS.forEach(function (a) {
+    var card = el('div', 'ac'), img = el('img', 'ap' + (isSvg(a.file) ? ' svg' : '')), meta = el('div', 'am'), cap = el('small'), acts = el('div', 'acts'), dims = el('span');
+    img.src = resolveAsset(a.file); img.alt = a.name || ''; img.loading = 'lazy'; img.decoding = 'async';
+    img.addEventListener('load', function () { if (!isSvg(a.file)) dims.textContent = img.naturalWidth + ' x ' + img.naturalHeight + 'px'; });
+    cap.append(el('b', null, a.name || fileName(a.file)), dims);
+    acts.append(act('Copy', function () { copyPng(assetPng(a, img)); }),
+      act('Download', function () { save(fileName(a.file), fetch(resolveAsset(a.file)).then(function (r) { if (!r.ok) throw new Error('file'); return r.blob(); })); }));
+    meta.append(cap, acts); card.append(img, meta); $('bgGrid').append(card);
+  });
+  $('bgSec').hidden = !BGS.length;
+  // files: other downloads from the guide (a presentation PDF, a template), listed under the gallery.
+  if ((B.files || []).length) {
+    var fBox = el('div', 'provided');
+    B.files.forEach(function (item) {
+      var a = el('a', 'file', item.name || fileName(item.file));
+      a.href = resolveAsset(item.file); a.download = fileName(item.file); a.append(el('small', null, item.file.split('.').pop().toUpperCase() + ' ↓')); fBox.append(a);
+    });
+    $('p-assets').append(el('h3', null, 'Other files'), fBox);
+    $('asGrid').hidden = !AITEMS.length;
   }
-  var DM = designMd();
-  $('dmOut').textContent = DM;
-  $('dmCopy').addEventListener('click', function () { copyText(DM, 'DESIGN.md'); });
-  $('dmDl').addEventListener('click', function () { save('DESIGN.md', new Blob([DM], { type: 'text/markdown' })); });
+  if (!AITEMS.length && !(B.files || []).length) dropPage('assets');
+
+  /* ---------- AI kit: the brand for AI tools, as a brief to paste and a zip of files ----------
+     Everything here is built from the same config the other sections use, so the kit cannot disagree with the hub.
+     brief: optional guide text the rest of the config does not hold (who the brand is, voice register, logo rules).
+     Anything the guide does not cover is left out of the brief, never filled in. */
+  var BR = B.brief || {}, KIT_ZIP = B.slug + '-ai-kit.zip', SVG_INLINE_MAX = 15000, SAVE_OK = true;
+  var KIT_STEPS = [
+    ['Claude', 'Create a project, upload the kit files to the project knowledge, and paste the brand brief into the project instructions.'],
+    ['ChatGPT', 'Create a custom GPT or a project, upload the kit files as knowledge, and paste the brand brief into the instructions.'],
+    ['Any other tool', 'Paste the brand brief at the start of the chat, and attach the logo files you need.'],
+  ];
+  function list(v) { return Array.isArray(v) ? v.filter(Boolean) : v ? [v] : []; }
+  function hexU(h) { return String(h).toUpperCase(); }
+  function kitFont(r) { return r.font && r.font !== B.font.family ? r.font : B.font.family; }
+  function kitWeight(r) { var n = ((fontByFamily(kitFont(r)) || {}).weightNames || {})[r.weight]; return (n ? n + ' ' : '') + r.weight; }
+  function kitStack(f) { return '"' + f.family + '", ' + (f.fallback || 'sans-serif'); }
+  function voiceChapter() { return ((B.guide || {}).chapters || []).filter(function (c) { return c && c.id === 'voice'; })[0] || null; }
+  // The mark to inline in the brief: the one used for avatars and the menu, else one called logomark, else the first.
+  function kitMark() { return LOGOS.filter(function (x) { return x.id === IC.logo; })[0] || LOGOS.filter(function (x) { return x.id === 'logomark'; })[0] || LOGOS[0]; }
+  function kitMarkColor() { return logoColorDefault(); }
+  function logoColorDefault() { var d = B.defaultLogoColor && hexU(B.defaultLogoColor); return d && LOGO_COLORS.indexOf(d) >= 0 ? d : LOGO_COLORS[0]; }
+  function kitLogoFiles() {
+    var out = [];
+    LOGOS.forEach(function (L) { LOGO_COLORS.forEach(function (c) { if (fits(L, c)) out.push({ path: 'logos/' + lname(L, c, 'svg'), svg: logoSvg(L, c) }); }); });
+    return out;
+  }
+
+  // The brief, in three forms from one function: 'copy' ends with the logomark as SVG code, 'kit' points to the logos
+  // folder in the zip, and 'preview' is the copy form with the SVG code replaced by one line saying it is there.
+  function brief(form) {
+    var n = B.name, L = [], core = ((B.messaging || {}).copy || {}).core || {};
+    L.push('# ' + n + ' brand brief', '',
+      'Use this brief for anything you write or design for ' + n + '. Follow it exactly, and do not invent colors, fonts, or logo treatments that are not listed here.', '');
+
+    // Without brief.about, the messaging summary stands in, cut to its first three sentences.
+    var about = BR.about || (core.summary ? (String(core.summary).match(/[^.!?]+[.!?]+(\s|$)/g) || [core.summary]).slice(0, 3).join('').trim() : core.positioning);
+    if (about || BR.carries) {
+      L.push('## Who ' + n + ' is', '');
+      if (about) L.push(String(about).trim());
+      if (BR.carries) L.push('', String(BR.carries).trim());
+      L.push('');
+    }
+
+    var voice = voiceChapter(), pr = list(voice && voice.principles), ex = list(voice && voice.examples).filter(function (e) { return Array.isArray(e) && e[1] && e[2]; });
+    if (BR.voice || pr.length || ex.length) {
+      L.push('## Voice', '');
+      if (BR.voice) L.push(String(BR.voice).trim(), '');
+      pr.forEach(function (p) { L.push('- ' + (Array.isArray(p) ? p[0] + (p[1] ? ': ' + p[1] : '') : p)); });
+      if (ex.length) { if (pr.length) L.push(''); L.push('We\'d say: "' + ex[0][2] + '"', 'We\'d never say: "' + ex[0][1] + '"'); }
+      if (voice && voice.draft) L.push('', 'These voice notes are a draft and may change.');
+      L.push('');
+    }
+
+    var pairs = list(B.pairs), never = list(BR.neverCombine), scales = list(B.scales);
+    if (B.palette.length) {
+      L.push('## Colors', '');
+      B.palette.forEach(function (p) { L.push('- ' + p.name + (p.role ? ' (' + p.role + ')' : '') + ': ' + hexU(p.hex) + ', rgb ' + rgb(p.hex).join(' ')); });
+      if (pairs.length) { L.push('', 'Approved combinations (background and text):'); pairs.forEach(function (p) { L.push('- ' + nm(p[0]) + ' background with ' + nm(p[1]) + ' text (' + hexU(p[0]) + ' / ' + hexU(p[1]) + ')'); }); }
+      if (never.length) { L.push('', 'Never combine:'); never.forEach(function (p) { L.push('- ' + nm(p[0]) + ' with ' + nm(p[1]) + ' (' + hexU(p[0]) + ' / ' + hexU(p[1]) + ')'); }); }
+      if (scales.length) { L.push('', 'Scales:'); scales.forEach(function (s) { L.push('- ' + s.name + ': ' + s.steps.map(function (st) { return st[0] + ' ' + hexU(st[1]); }).join(', ')); }); }
+      L.push('');
+    }
+
+    L.push('## Typography', '');
+    var families = [B.font.family].concat((B.additionalFonts || []).map(function (f) { return f.family; }));
+    var intro = [B.font.note, BR.fontSource].filter(Boolean).map(function (t) { return String(t).trim(); }).join(' ');
+    L.push(intro || ('Typeface' + (families.length > 1 ? 's: ' : ': ') + families.join(', ') + '.'));
+    if (ROLES.length) {
+      L.push('');
+      ROLES.forEach(function (r) {
+        L.push('- ' + r.name + ': ' + kitFont(r) + ', ' + r.size + 'px' + (r.mobile ? ' (' + r.mobile + 'px on mobile)' : '') + ', weight ' + kitWeight(r) +
+          ', line height ' + r.leading + ', tracking ' + (r.track / 100) + 'em' + (r.use ? '. Use: ' + r.use : ''));
+      });
+    }
+    L.push('');
+
+    var hasRules = BR.logoMeaning || BR.clearSpace || list(BR.minSize).length || list(BR.misuse).length;
+    if (LOGOS.length || hasRules || (B.logos || []).length) {
+      L.push('## Logo', '');
+      if (LOGOS.length) L.push('The marks: ' + LOGOS.map(function (l) { return l.n + (l.d ? ' (' + String(l.d).trim().replace(/\.$/, '') + ')' : ''); }).join('; ') + '.' + (BR.logoMeaning ? ' ' + String(BR.logoMeaning).trim() : ''), '');
+      else if (BR.logoMeaning) L.push(String(BR.logoMeaning).trim(), '');
+      if (LOGOS.length) L.push('- Approved logo colors: ' + LOGO_COLORS.map(function (c) {
+        var on = pairs.filter(function (p) { return hexU(p[1]) === c; }).map(function (p) { return nm(p[0]); });
+        return nm(c) + ' ' + c + (on.length ? ' on ' + on.join(' or ') : '');
+      }).join('; '));
+      LOGOS.filter(function (l) { return l.dark || (l.inverse && byId(l.inverse)); }).forEach(function (l) {
+        L.push('- ' + l.n + ' only in ' + LOGO_COLORS.filter(function (c) { return fits(l, c); }).map(function (c) { return nm(c); }).join(', ') + (l.dark ? ', on dark backgrounds' : ', on light backgrounds'));
+      });
+      if (BR.clearSpace) L.push('- Clear space: ' + String(BR.clearSpace).trim());
+      list(BR.minSize).forEach(function (m) { L.push('- Minimum size: ' + String(m).trim()); });
+      list(BR.misuse).forEach(function (m) { L.push('- Never ' + String(m).trim().replace(/^never\s+/i, '')); });
+      L.push('- Never redraw the logo. Use the supplied files only.', '');
+      var m = kitMark(), c = kitMarkColor(), svg = m ? logoSvg(m, c) : '';
+      if (!m) L.push(SAVE_OK ? 'The logo files are in the AI kit download.' : 'Download the AI kit from the brand hub in a browser for the logo files.');
+      else if (form === 'kit') L.push('The logo files are in the logos folder: every mark in every approved color, as SVG.');
+      else if (svg.length > SVG_INLINE_MAX) L.push(SAVE_OK ? 'The logo files are in the AI kit download, in the logos folder.' : 'Download the AI kit from the brand hub in a browser for the logo files.');
+      else if (form === 'preview') L.push('The ' + m.n.toLowerCase() + ' as SVG, in ' + nm(c) + ':', '', '[The SVG code, ' + Math.max(1, Math.round(svg.length / 1024)) + ' KB, is added here when you copy the brief.]');
+      else L.push('The ' + m.n.toLowerCase() + ' as SVG, in ' + nm(c) + ':', '', '```svg', svg, '```');
+      L.push('');
+    }
+    return L.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
+  }
+
+  // tokens.json: the same data as values a tool or script can read.
+  function kitTokens() {
+    function strip(o) { return JSON.parse(JSON.stringify(o)); }
+    return strip({
+      brand: B.name,
+      colors: B.palette.map(function (p) { return { name: p.name, role: p.role || undefined, hex: hexU(p.hex), rgb: rgb(p.hex), cssVar: p.cssVar || undefined }; }),
+      scales: list(B.scales).map(function (s) { return { name: s.name, steps: s.steps.map(function (st) { return { step: st[0], hex: hexU(st[1]), cssVar: st[2] || undefined }; }) }; }),
+      combinations: list(B.pairs).map(function (p) { return { background: hexU(p[0]), text: hexU(p[1]), contrast: Math.round(ratio(p[0], p[1]) * 100) / 100 }; }),
+      neverCombine: list(BR.neverCombine).map(function (p) { return { background: hexU(p[0]), text: hexU(p[1]) }; }),
+      gradients: list(B.gradients).map(function (g) { return { name: g.name, from: hexU(g.from), to: hexU(g.to), angle: g.angle == null ? 90 : g.angle }; }),
+      uiColors: list(B.uiColors).map(function (u) { return { name: u.name, hex: hexU(u.hex), cssVar: u.cssVar || undefined }; }),
+      typography: {
+        fonts: [B.font].concat(B.additionalFonts || []).map(function (f) { return { family: f.family, stack: kitStack(f), weights: Object.keys(f.files || {}).map(Number).sort(function (a, b) { return a - b; }) }; }),
+        roles: ROLES.map(function (r) { return { name: r.name, use: r.use || undefined, font: kitFont(r), size: r.size, mobileSize: r.mobile || undefined, weight: r.weight, lineHeight: r.leading, tracking: (r.track / 100) + 'em', features: r.features || undefined }; }),
+      },
+      spacing: list(B.spacing).map(function (sp) { return { step: sp[0], px: sp[1] }; }),
+      logos: {
+        marks: LOGOS.map(function (l) { return { id: l.id, name: l.n, description: l.d || undefined, files: LOGO_COLORS.filter(function (c) { return fits(l, c); }).map(function (c) { return 'logos/' + lname(l, c, 'svg'); }), forDarkBackgrounds: l.dark || undefined, darkVersion: l.inverse || undefined }; }),
+        colors: LOGO_COLORS,
+        clearSpace: BR.clearSpace || undefined,
+        minSize: list(BR.minSize).length ? list(BR.minSize) : undefined,
+        misuse: list(BR.misuse).length ? list(BR.misuse) : undefined,
+      },
+    });
+  }
+
+  // tokens.css: the colors and fonts as CSS variables, and the type roles as classes.
+  function kitCss() {
+    var vars = [], L = ['/* ' + B.name + ' design tokens. Generated by the brand hub; do not edit by hand. */', ':root {'];
+    B.palette.forEach(function (p) { if (p.cssVar) vars.push('  ' + p.cssVar + ': ' + hexU(p.hex) + ';'); });
+    list(B.scales).forEach(function (s) { s.steps.forEach(function (st) { if (st[2]) vars.push('  ' + st[2] + ': ' + hexU(st[1]) + ';'); }); });
+    list(B.uiColors).forEach(function (u) { if (u.cssVar) vars.push('  ' + u.cssVar + ': ' + hexU(u.hex) + ';'); });
+    list(B.gradients).forEach(function (g) { vars.push('  --gradient-' + slug(g.name) + ': linear-gradient(' + (g.angle == null ? 90 : g.angle) + 'deg, ' + hexU(g.from) + ', ' + hexU(g.to) + ');'); });
+    vars.push('  --font-brand: ' + kitStack(B.font) + ';');
+    (B.additionalFonts || []).forEach(function (f) { vars.push('  --font-' + slug(f.family) + ': ' + kitStack(f) + ';'); });
+    list(B.spacing).forEach(function (sp) { vars.push('  --space-' + sp[0] + ': ' + sp[1] + 'px;'); });
+    // One declaration per variable name: the first one wins (a palette color over a scale step of the same name).
+    var seen = {}; vars.filter(function (d) { var k = d.trim().split(':')[0]; if (seen[k]) return false; seen[k] = 1; return true; }).forEach(function (d) { L.push(d); });
+    L.push('}');
+    ROLES.forEach(function (r) {
+      var cls = '.type-' + (r.id || slug(r.name)), fam = kitFont(r) === B.font.family ? 'var(--font-brand)' : 'var(--font-' + slug(kitFont(r)) + ')';
+      L.push('', cls + ' {', '  font-family: ' + fam + ';', '  font-size: ' + r.size + 'px;', '  font-weight: ' + r.weight + ';', '  line-height: ' + r.leading + ';', '  letter-spacing: ' + (r.track / 100) + 'em;');
+      if (r.features) L.push('  font-feature-settings: ' + r.features + ';');
+      L.push('}');
+      if (r.mobile) L.push('@media (max-width: 640px) { ' + cls + ' { font-size: ' + r.mobile + 'px; } }');
+    });
+    return L.join('\n') + '\n';
+  }
+
+  function kitReadme(logoCount, extras) {
+    // Describe only the sections this brand's brief has.
+    var heads = brief('kit').split('\n').filter(function (l) { return /^## /.test(l); }).map(function (l) { var h = l.slice(3); return h === 'Who ' + B.name + ' is' ? 'who ' + B.name + ' is' : h.toLowerCase(); });
+    var L = ['# ' + B.name + ' AI kit', '', 'This folder gives ' + B.name + '\'s brand to an AI tool, so what it writes and designs comes out on brand.', '', '## Files', '',
+      '- `brand-brief.md`: ' + (heads.length ? heads.join(', ').replace(/, ([^,]*)$/, ', and $1') : 'the brand') + '. Paste it into the tool\'s instructions.',
+      '- `tokens.json`: the colors, scales, combinations, type roles, and logo rules as data.',
+      '- `tokens.css`: the same colors and fonts as CSS variables, and the type roles as classes.'];
+    if (logoCount) L.push('- `logos/`: every mark in every approved logo color, as SVG (' + logoCount + ' files).');
+    if (extras.fonts) L.push('- `fonts/`: the brand\'s font files (' + extras.fonts + ').');
+    if (extras.images) L.push('- `images/`: the brand\'s photos and illustrations (' + extras.images + ').');
+    if (extras.files) L.push('- `files/`: other files from the brand guide, such as templates (' + extras.files + ').');
+    L.push('', 'Add to this folder when the brand has them: licensed font files, photos, illustrations, PNG logos, and templates. Text and SVG travel in a paste; everything else has to go as a file.', '', '## How to use it', '');
+    KIT_STEPS.forEach(function (st, i) { L.push((i + 1) + '. **' + st[0] + '.** ' + st[1]); });
+    L.push('', 'Download a fresh kit from the brand hub whenever the brand changes.');
+    return L.join('\n') + '\n';
+  }
+
+  // JSZip is one of the hub's own files, loaded the first time the kit is downloaded.
+  function loadZip() {
+    if (window.JSZip) return Promise.resolve(window.JSZip);
+    return new Promise(function (res, rej) {
+      var sc = document.createElement('script'); sc.src = 'vendor/jszip.min.js';
+      sc.onload = function () { window.JSZip ? res(window.JSZip) : rej(new Error('zip')); }; sc.onerror = function () { rej(new Error('zip')); };
+      document.head.append(sc);
+    });
+  }
+  // The brand's own files that go in the kit too: imagery and other files always, font files only when brief.includeFonts
+  // says the license allows sharing them. Each is [folder in the zip, path in the hub].
+  function kitExtras() {
+    var out = [], seen = {};
+    function add(folder, f) { if (f && !seen[folder + f]) { seen[folder + f] = 1; out.push([folder, f]); } }
+    if (BR.includeFonts) [B.font].concat(B.additionalFonts || []).forEach(function (f) { Object.keys((f && f.files) || {}).forEach(function (w) { add('fonts', f.files[w]); }); });
+    list((B.assets || {}).items).concat(list(B.backgrounds)).forEach(function (a) { add('images', a && a.file); });
+    list(B.files).forEach(function (a) { add('files', a.file); });
+    return out;
+  }
+  function kitZip() {
+    return Promise.all([ready.catch(function () { return []; }), loadZip()]).then(function (r) {
+      // A kit missing some logos would quietly tell the AI there are fewer marks than there are, so it is not made.
+      if (LOGO_FAILED.length) throw new Error('logos');
+      var extras = kitExtras();
+      return Promise.all(extras.map(function (x) { return fetch(resolveAsset(x[1])).then(function (res) { if (!res.ok) throw new Error(x[1]); return res.blob(); }); })).then(function (blobs) { return [r[1], extras, blobs]; });
+    }).then(function (r) {
+      var zip = new r[0](), dir = B.slug + '-ai-kit/', logos = kitLogoFiles(), count = {};
+      r[1].forEach(function (x, i) { count[x[0]] = (count[x[0]] || 0) + 1; zip.file(dir + x[0] + '/' + fileName(x[1]), r[2][i]); });
+      zip.file(dir + 'README.md', kitReadme(logos.length, count));
+      zip.file(dir + 'brand-brief.md', brief('kit'));
+      zip.file(dir + 'tokens.json', JSON.stringify(kitTokens(), null, 2) + '\n');
+      zip.file(dir + 'tokens.css', kitCss());
+      logos.forEach(function (f) { zip.file(dir + f.path, f.svg); });
+      return zip.generateAsync({ type: 'blob', compression: 'DEFLATE', mimeType: 'application/zip' });
+    });
+  }
+  function downloadKit() { save(KIT_ZIP, kitZip()); }
+
+  // The page: the copy button waits for the logos, so the brief it copies has the logomark in it.
+  var KIT_COPY = null;
+  function kitReady() {
+    KIT_COPY = brief('copy');
+    $('kitDlNote').textContent = LOGO_FAILED.length ? 'Some logo files did not load, so the kit cannot be made. Reload the page and try again.' : $('kitDlNote').textContent;
+    if (LOGO_FAILED.length) $('kitDlNote').hidden = false;
+    $('kitOut').textContent = brief('preview');
+    $('kitCopy').disabled = false;
+  }
+  KIT_STEPS.forEach(function (st) { var li = el('li'); li.append(el('b', null, st[0] + '.'), ' ' + st[1]); $('kitSteps').append(li); });
+  $('kitOut').textContent = brief('preview');
+  $('kitCopy').disabled = true;
+  $('kitCopy').addEventListener('click', function () { copyText(KIT_COPY || brief('copy'), 'the brand brief'); });
+  $('kitDl').addEventListener('click', downloadKit);
+  canSave.then(function (ok) {
+    SAVE_OK = ok; $('kitDl').hidden = !ok; $('kitDlNote').hidden = ok && !LOGO_FAILED.length;
+    if (KIT_COPY) { KIT_COPY = brief('copy'); $('kitOut').textContent = brief('preview'); }
+  });
 
   /* ---------- start ---------- */
   fillWeights(); drawTT();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
-  route();
-  Promise.all((B.logos || []).map(loadLogo)).then(function (list) {
+  // Each logo loads on its own, so one missing file does not take the others with it. LOGO_FAILED lists the ones that did not load.
+  var LOGO_FAILED = [];
+  var ready = Promise.all((B.logos || []).map(function (L) { return loadLogo(L).catch(function () { LOGO_FAILED.push(L.file); return null; }); })).then(function (list) {
+    list = list.filter(Boolean);
+    if (LOGO_FAILED.length && !list.length) throw new Error(LOGO_FAILED.join(', '));
+    return list;
+  });
+  // Generated files for the Downloads dialog: an avatar per approved pair, the AI kit, and the messaging copy.
+  function saveBrief() { save('brand-brief.md', new Blob([brief('copy')], { type: 'text/markdown' })); }
+  var extra = { Avatars: [], Files: [
+    { name: 'AI kit', file: KIT_ZIP, download: downloadKit },
+    { name: 'Brand brief', file: 'brand-brief.md', download: function () { ready.then(saveBrief, saveBrief); } },
+  ] };
+  if (generated) extra.Avatars = B.pairs.map(function (p) {
+    var name = nm(p[1]) + ' on ' + nm(p[0]), file = B.slug + '-avatar-' + slug(name) + '.svg';
+    return { name: name, file: file, download: function () { ready.then(function () { save(file, iconSvg(p)); }, function () { toast('Could not load the logo files.'); }); } };
+  });
+  var msg = window.mountMessaging && window.mountMessaging({ B: B, $: $, el: el, act: act, toast: toast, copyText: copyText, save: save });
+  if (msg) extra.Files = extra.Files.concat(msg.files); else dropPage('messaging');
+  window.mountGuide({ pages: PAGES, copy: copyText, fit: fit, ready: ready, extra: extra });
+  // Big titles shrink until their longest word fits, so a wide title font never breaks a word across lines.
+  function fitTitles() {
+    // A title can widen to fit a long word, so the width it gets while words may still break is the space it really has.
+    document.querySelectorAll('.banner h1, .banner .display, .panel h2').forEach(function (h) {
+      h.style.fontSize = ''; var room = h.getBoundingClientRect().width; if (!room) return;
+      h.style.overflowWrap = 'normal'; h.style.wordBreak = 'keep-all';
+      var r = document.createRange(); r.selectNodeContents(h);
+      var need = Math.max.apply(null, [0].concat([].map.call(r.getClientRects(), function (x) { return x.width; })));
+      h.style.overflowWrap = ''; h.style.wordBreak = '';
+      if (need > room + 1) h.style.fontSize = (parseFloat(getComputedStyle(h).fontSize) * room / need * 0.98) + 'px';
+    });
+  }
+  var fitT; window.addEventListener('resize', function () { clearTimeout(fitT); fitT = setTimeout(fitTitles, 100); });
+  // Brand fonts load after the page, so titles are fitted again each time fonts finish loading.
+  if (document.fonts && document.fonts.load) {
+    document.fonts.ready.then(fitTitles); document.fonts.addEventListener('loadingdone', fitTitles);
+    document.fonts.load(hw + ' 1em "' + HEADF.family + '"').then(function () { requestAnimationFrame(fitTitles); }, function () {});
+  } else fitTitles();
+  ready.then(function (list) {
     LOGOS = list; drawLogos(); drawIcons();
-    var mk = LOGOS.filter(function (x) { return x.id === IC.logo; })[0];
-    if (mk) $('brandMark').innerHTML = logoSvg(mk, B.ui.accent);
+    // The mark in the menu and on the cover: the avatar logo, or the first logo.
+    var mk = markFor(byId(IC.logo) || LOGOS[0], B.ui.accent, B.ui.onAccent);
+    if (mk) $('brandMark').innerHTML = logoSvg(mk, B.ui.onAccent);
+    // The cover shows the wordmark on its own, in white. Without one, it shows the brand name as text, with no mark.
+    var wm = LOGOS.filter(function (x) { return x.id === 'wordmark'; })[0] || LOGOS.filter(function (x) { return /wordmark/i.test(x.id + ' ' + x.n); })[0];
+    var lock = document.querySelector('#p-home .lockup');
+    if (lock && wm) {
+      lock.innerHTML = logoSvg(wm, '#FFFFFF');
+      var svg = lock.querySelector('svg'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', B.name);
+      // Sized by shape: a long one-line wordmark sits at about the height of a line of text, a stacked one grows taller
+      // (up to 2.4 lines) so both read at a similar size.
+      svg.style.height = Math.min(2.4, Math.max(1.1, 6 / (wm.vb[2] / wm.vb[3]))).toFixed(2) + 'em'; svg.style.width = 'auto'; svg.style.display = 'block';
+    } else if ($('coverMark')) $('coverMark').remove();
+    if (LOGO_FAILED.length) $('logoGrid').prepend(el('p', 'muted', 'Could not load ' + LOGO_FAILED.join(', ') + '.'));
+    kitReady();
   }, function (e) {
+    if ($('coverMark')) $('coverMark').remove();
+    kitReady();
     $('logoGrid').textContent = 'Could not load the logo files (' + (e && e.message) + '). Open the hub through a local server, not as a file. See README.md.';
   });
 })();

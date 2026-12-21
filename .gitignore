@@ -3,3 +3,10 @@ node_modules/
 .brand-setup/
 brand-guide/*
 !brand-guide/README.md
+dist/
+
+# The multi-brand app (app/)
+app/node_modules/
+app/.wrangler/
+app/.dev.vars
+app/public/hub/
