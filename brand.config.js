@@ -115,8 +115,11 @@ window.BRAND = {
   ],
 
   // Logos. Each file must be a single-color SVG with a viewBox; the hub recolors it.
-  // inverse (optional): the id of this logo's version for dark backgrounds, such as a badge whose art is cut out of a filled
-  // circle; mark that version dark: true. The hub then uses it wherever the background is darker than the logo color.
+  // background (optional): 'light' for a mark that only reads right on a lighter background, such as a badge whose art is cut
+  // out of a filled circle (or 'dark' for the opposite). The hub then offers it only in the colors it suits. A logo can also
+  // name its own dark-background version with inverse: logo id (that version has dark: true).
+  // stickers (optional, top level): { logo, colors: [[circle, art], ...] } draws that mark on a filled circle in two brand
+  // colors, so it works on any background; art is the color the cut-out parts show.
   // pixelGrid (optional): for pixel-art marks, the number of cells across, so PNG sizes land on whole pixels.
   logos: [
     { id: 'combomark', name: 'Combination mark', description: 'Logomark and wordmark together. The default for most uses.', file: 'logos/combomark.svg' },
