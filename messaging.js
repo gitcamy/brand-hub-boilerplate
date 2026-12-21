@@ -1,6 +1,6 @@
 /* Messaging: the brand's copy per channel (mission, website, metadata, social bios).
-   By default it is a read-only reference: the positioning up top, then each channel's copy with a Copy button. In the brand
-   hubs app, with messaging.website set, the website and metadata copy is checked against the live site.
+   By default it is a read-only reference: the positioning up top, then each channel's copy (all but site metadata) with a copy
+   button. In the brand hubs app, with messaging.website set, the website copy is checked against the live site.
    The editor (and the alignment check that scores every channel against Mission & core) shows inside a Claude artifact,
    or with messaging.edit: true. The copy starts from messaging.copy in brand.config.js. Edits are kept in this browser
    (localStorage); inside a Claude artifact they are saved to the page's database instead, and Claude runs the check. */
@@ -230,7 +230,7 @@
     function norm(t) { return String(t || '').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, '-').replace(/\s+/g, ' ').trim().toLowerCase(); }
     function liveOf(f) { var k = LIVE_KEYS[f.id]; return live && live.ok && k ? String(live[k] || '').trim() : null; }
     function copyRow(label, text, cls) {
-      var head = el('div', 'm-rhead'); head.append(el('div', 'm-kicker', label), api.act('Copy', function () { api.copyText(text, label); }));
+      var head = el('div', 'm-rhead'); head.append(el('div', 'm-kicker', label), api.copyAct(text, label));
       var w = el('div', cls || 'm-rblock'); w.append(head, el('p', null, text)); return w;
     }
     function renderRead() {
@@ -238,7 +238,7 @@
       var core = CH.filter(function (c) { return c.id === 'core'; })[0], cv = {};
       if (core) core.fields.forEach(function (f) { cv[f.k] = val(f.id); });
       if (cv.positioning) {
-        var top = el('div', 'm-rhead'); top.append(el('div', 'm-kicker', 'Positioning'), api.act('Copy', function () { api.copyText(cv.positioning, 'the positioning'); }));
+        var top = el('div', 'm-rhead'); top.append(el('div', 'm-kicker', 'Positioning'), api.copyAct(cv.positioning, 'the positioning'));
         lead.append(top, el('p', 'm-pos', cv.positioning));
       }
       var pair = el('div', 'm-pair');
@@ -252,7 +252,7 @@
       var cards = $('mCards'); cards.textContent = '';
       var checked = 0, differ = 0;
       CH.forEach(function (c) {
-        if (c.id === 'core') return;
+        if (c.id === 'core' || c.id === 'metadata') return; // the reference shows what people read, not the page's head tags
         var rows = [];
         c.fields.forEach(function (f) {
           var mine = val(f.id), lv = liveOf(f), text = mine || lv;
@@ -260,7 +260,7 @@
           var r = el('div', 'm-crow'), head = el('div', 'm-rhead'), lab = el('div', 'm-flabel', f.label);
           if (f.max) { var n = text.length; lab.append(el('span', 'cnt' + (n > f.max ? ' over' : ''), n + ' / ' + f.max)); }
           else if (f.guide && text.length > f.guide) lab.append(el('span', 'cnt near', text.length + ' characters, about ' + f.guide + ' show'));
-          head.append(lab, api.act('Copy', function () { api.copyText(text, f.label); }));
+          head.append(lab, api.copyAct(text, f.label));
           r.append(head, el('p', 'm-ctext', text));
           if (lv != null) {
             var tag;
@@ -283,7 +283,7 @@
         card.append(ch); rows.forEach(function (r) { card.append(r); }); cards.append(card);
       });
       if (!cards.children.length) cards.append(empty('No channel copy yet. Add it to messaging.copy in brand.config.js.'));
-      var note = 'The exact words each channel uses. Copy them as they are.';
+      var note = 'The exact words each channel uses.';
       if (live && live.ok && checked) note = differ ? differ + ' of ' + checked + ' lines checked against ' + site() + (differ === 1 ? ' no longer matches' : ' no longer match') + ' the guide. Use the guide\'s wording; the site needs updating.' : 'Every line checked against ' + site() + ' matches the guide.';
       setText('mCardsNote', note);
     }
